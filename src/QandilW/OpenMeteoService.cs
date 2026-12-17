@@ -1,12 +1,11 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace QandilW
 {
@@ -14,16 +13,10 @@ namespace QandilW
     {
         private static readonly HttpClient Client = CreateClient();
         private readonly SettingsStore _store;
-        private readonly JavaScriptSerializer _serializer;
 
         public OpenMeteoService(SettingsStore store)
         {
-            _store = store;
-            _serializer = new JavaScriptSerializer
-            {
-                MaxJsonLength = 4 * 1024 * 1024,
-                RecursionLimit = 64
-            };
+            _store = store ?? throw new ArgumentNullException("store");
         }
 
         private static HttpClient CreateClient()
@@ -37,6 +30,11 @@ namespace QandilW
 
         public async Task<WeatherSnapshot> FetchWeatherAsync(CityPlace city, AppSettings settings)
         {
+            if (city == null)
+                throw new ArgumentNullException("city");
+            if (settings == null)
+                throw new ArgumentNullException("settings");
+
             var latitude = city.Latitude.ToString("0.####", CultureInfo.InvariantCulture);
             var longitude = city.Longitude.ToString("0.####", CultureInfo.InvariantCulture);
             var temperatureUnit = settings.TemperatureUnit == "f" ? "fahrenheit" : "celsius";
@@ -57,9 +55,10 @@ namespace QandilW
             try
             {
                 var forecastJson = await Client.GetStringAsync(url).ConfigureAwait(false);
-                int? airQuality = await FetchAirQualityAsync(latitude, longitude).ConfigureAwait(false);
+                var airQuality = await FetchAirQualityAsync(latitude, longitude).ConfigureAwait(false);
+                var snapshot = ParseForecastJson(forecastJson, city, airQuality);
                 _store.SaveWeatherCache(city, forecastJson, airQuality);
-                return ParseForecastJson(forecastJson, city, airQuality);
+                return snapshot;
             }
             catch (Exception networkError)
             {
@@ -96,13 +95,16 @@ namespace QandilW
                       "&count=10&language=" + apiLanguage + "&format=json";
 
             var json = await Client.GetStringAsync(url).ConfigureAwait(false);
-            var root = AsDictionary(_serializer.DeserializeObject(json));
-            var results = AsList(Get(root, "results"));
+            var root = JObject.Parse(json);
+            var results = root["results"] as JArray ?? new JArray();
             var cities = new List<CityPlace>();
 
-            foreach (var item in results)
+            foreach (var token in results)
             {
-                var result = AsDictionary(item);
+                var result = token as JObject;
+                if (result == null)
+                    continue;
+
                 var name = Text(result, "name");
                 var latitude = Number(result, "latitude", double.NaN);
                 var longitude = Number(result, "longitude", double.NaN);
@@ -136,8 +138,8 @@ namespace QandilW
                           "&longitude=" + longitude +
                           "&current=european_aqi&timezone=auto";
                 var json = await Client.GetStringAsync(url).ConfigureAwait(false);
-                var root = AsDictionary(new JavaScriptSerializer().DeserializeObject(json));
-                var current = AsDictionary(Get(root, "current"));
+                var root = JObject.Parse(json);
+                var current = root["current"] as JObject;
                 var value = Number(current, "european_aqi", double.NaN);
                 return double.IsNaN(value) ? (int?)null : (int)Math.Round(value);
             }
@@ -150,15 +152,17 @@ namespace QandilW
 
         public static WeatherSnapshot ParseForecastJson(string json, CityPlace city, int? airQuality)
         {
-            var serializer = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024, RecursionLimit = 64 };
-            var root = AsDictionary(serializer.DeserializeObject(json));
-            if (Get(root, "error") is bool && (bool)Get(root, "error"))
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ArgumentException("Forecast JSON cannot be empty.", "json");
+
+            var root = JObject.Parse(json);
+            if ((bool?)root["error"] == true)
                 throw new InvalidOperationException(Text(root, "reason"));
 
-            var current = AsDictionary(Get(root, "current"));
-            var hourly = AsDictionary(Get(root, "hourly"));
-            var daily = AsDictionary(Get(root, "daily"));
-            if (current.Count == 0 || hourly.Count == 0 || daily.Count == 0)
+            var current = root["current"] as JObject;
+            var hourly = root["hourly"] as JObject;
+            var daily = root["daily"] as JObject;
+            if (current == null || hourly == null || daily == null)
                 throw new InvalidOperationException("پاسخ سرویس هواشناسی کامل نیست.");
 
             var temperature = Number(current, "temperature_2m", double.NaN);
@@ -180,11 +184,11 @@ namespace QandilW
                 FetchedAt = DateTime.Now
             };
 
-            var times = AsList(Get(hourly, "time"));
-            var hourlyTemperatures = AsList(Get(hourly, "temperature_2m"));
-            var probabilities = AsList(Get(hourly, "precipitation_probability"));
-            var precipitation = AsList(Get(hourly, "precipitation"));
-            var codes = AsList(Get(hourly, "weather_code"));
+            var times = AsArray(hourly["time"]);
+            var hourlyTemperatures = AsArray(hourly["temperature_2m"]);
+            var probabilities = AsArray(hourly["precipitation_probability"]);
+            var precipitation = AsArray(hourly["precipitation"]);
+            var codes = AsArray(hourly["weather_code"]);
 
             var currentHour = snapshot.CurrentTime.Length >= 13
                 ? snapshot.CurrentTime.Substring(0, 13)
@@ -193,7 +197,7 @@ namespace QandilW
             var startIndex = 0;
             for (var i = 0; i < times.Count; i++)
             {
-                var time = Convert.ToString(times[i], CultureInfo.InvariantCulture) ?? "";
+                var time = TokenText(times[i]);
                 if (time.Length >= 13 && string.CompareOrdinal(time.Substring(0, 13), currentHour) >= 0)
                 {
                     startIndex = i;
@@ -206,8 +210,8 @@ namespace QandilW
                 if (i >= hourlyTemperatures.Count || i >= probabilities.Count || i >= codes.Count)
                     break;
 
-                var time = Convert.ToString(times[i], CultureInfo.InvariantCulture) ?? "";
-                var temp = ToDouble(hourlyTemperatures[i], double.NaN);
+                var time = TokenText(times[i]);
+                var temp = TokenNumber(hourlyTemperatures[i], double.NaN);
                 if (time.Length < 13 || double.IsNaN(temp))
                     continue;
 
@@ -215,42 +219,47 @@ namespace QandilW
                 {
                     Time = time,
                     Temperature = temp,
-                    RainProbability = (int)Math.Max(0, Math.Min(100, Math.Round(ToDouble(probabilities[i], 0)))),
-                    WeatherCode = (int)ToDouble(codes[i], -1),
-                    PrecipitationMm = i < precipitation.Count ? Math.Max(0, ToDouble(precipitation[i], 0)) : 0
+                    RainProbability = (int)Math.Max(0, Math.Min(100, Math.Round(TokenNumber(probabilities[i], 0)))),
+                    WeatherCode = (int)TokenNumber(codes[i], -1),
+                    PrecipitationMm = i < precipitation.Count ? Math.Max(0, TokenNumber(precipitation[i], 0)) : 0
                 });
             }
 
-            var dates = AsList(Get(daily, "time"));
-            var minTemps = AsList(Get(daily, "temperature_2m_min"));
-            var maxTemps = AsList(Get(daily, "temperature_2m_max"));
-            var rainProbabilities = AsList(Get(daily, "precipitation_probability_max"));
-            var dayCodes = AsList(Get(daily, "weather_code"));
-            var uvValues = AsList(Get(daily, "uv_index_max"));
-            var sunrises = AsList(Get(daily, "sunrise"));
-            var sunsets = AsList(Get(daily, "sunset"));
-            var rainTotals = AsList(Get(daily, "precipitation_sum"));
+            var dates = AsArray(daily["time"]);
+            var minTemps = AsArray(daily["temperature_2m_min"]);
+            var maxTemps = AsArray(daily["temperature_2m_max"]);
+            var rainProbabilities = AsArray(daily["precipitation_probability_max"]);
+            var dayCodes = AsArray(daily["weather_code"]);
+            var uvValues = AsArray(daily["uv_index_max"]);
+            var sunrises = AsArray(daily["sunrise"]);
+            var sunsets = AsArray(daily["sunset"]);
+            var rainTotals = AsArray(daily["precipitation_sum"]);
 
             for (var i = 0; i < dates.Count && snapshot.Daily.Count < 7; i++)
             {
                 if (i >= minTemps.Count || i >= maxTemps.Count || i >= rainProbabilities.Count || i >= dayCodes.Count)
                     break;
 
-                var date = Convert.ToString(dates[i], CultureInfo.InvariantCulture) ?? "";
+                var date = TokenText(dates[i]);
                 if (date.Length < 10)
+                    continue;
+
+                var minimum = TokenNumber(minTemps[i], double.NaN);
+                var maximum = TokenNumber(maxTemps[i], double.NaN);
+                if (double.IsNaN(minimum) || double.IsNaN(maximum))
                     continue;
 
                 snapshot.Daily.Add(new DayForecast
                 {
                     Date = date,
-                    MinTemperature = ToDouble(minTemps[i], double.NaN),
-                    MaxTemperature = ToDouble(maxTemps[i], double.NaN),
-                    RainProbability = (int)Math.Max(0, Math.Min(100, Math.Round(ToDouble(rainProbabilities[i], 0)))),
-                    WeatherCode = (int)ToDouble(dayCodes[i], -1),
-                    UvIndex = i < uvValues.Count ? ToDouble(uvValues[i], 0) : 0,
-                    Sunrise = i < sunrises.Count ? Convert.ToString(sunrises[i], CultureInfo.InvariantCulture) : "",
-                    Sunset = i < sunsets.Count ? Convert.ToString(sunsets[i], CultureInfo.InvariantCulture) : "",
-                    PrecipitationSumMm = i < rainTotals.Count ? Math.Max(0, ToDouble(rainTotals[i], 0)) : 0
+                    MinTemperature = minimum,
+                    MaxTemperature = maximum,
+                    RainProbability = (int)Math.Max(0, Math.Min(100, Math.Round(TokenNumber(rainProbabilities[i], 0)))),
+                    WeatherCode = (int)TokenNumber(dayCodes[i], -1),
+                    UvIndex = i < uvValues.Count ? TokenNumber(uvValues[i], 0) : 0,
+                    Sunrise = i < sunrises.Count ? TokenText(sunrises[i]) : "",
+                    Sunset = i < sunsets.Count ? TokenText(sunsets[i]) : "",
+                    PrecipitationSumMm = i < rainTotals.Count ? Math.Max(0, TokenNumber(rainTotals[i], 0)) : 0
                 });
             }
 
@@ -260,46 +269,42 @@ namespace QandilW
             return snapshot;
         }
 
-        private static object Get(IDictionary<string, object> dictionary, string key)
+        private static JArray AsArray(JToken value)
         {
-            object value;
-            return dictionary != null && dictionary.TryGetValue(key, out value) ? value : null;
+            return value as JArray ?? new JArray();
         }
 
-        private static Dictionary<string, object> AsDictionary(object value)
+        private static string Text(JObject value, string key)
         {
-            return value as Dictionary<string, object> ?? new Dictionary<string, object>();
+            return value == null ? "" : TokenText(value[key]);
         }
 
-        private static IList AsList(object value)
+        private static string TokenText(JToken value)
         {
-            return value as IList ?? (IList)new object[0];
+            if (value == null || value.Type == JTokenType.Null || value.Type == JTokenType.Undefined)
+                return "";
+            return Convert.ToString(((JValue)value).Value, CultureInfo.InvariantCulture) ?? "";
         }
 
-        private static string Text(IDictionary<string, object> dictionary, string key)
+        private static int Integer(JObject value, string key, int fallback)
         {
-            return Convert.ToString(Get(dictionary, key), CultureInfo.InvariantCulture) ?? "";
-        }
-
-        private static int Integer(IDictionary<string, object> dictionary, string key, int fallback)
-        {
-            var number = Number(dictionary, key, double.NaN);
+            var number = Number(value, key, double.NaN);
             return double.IsNaN(number) ? fallback : (int)Math.Round(number);
         }
 
-        private static double Number(IDictionary<string, object> dictionary, string key, double fallback)
+        private static double Number(JObject value, string key, double fallback)
         {
-            return ToDouble(Get(dictionary, key), fallback);
+            return value == null ? fallback : TokenNumber(value[key], fallback);
         }
 
-        private static double ToDouble(object value, double fallback)
+        private static double TokenNumber(JToken value, double fallback)
         {
-            if (value == null)
+            if (value == null || value.Type == JTokenType.Null || value.Type == JTokenType.Undefined)
                 return fallback;
 
             try
             {
-                var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                var number = value.Value<double>();
                 return double.IsNaN(number) || double.IsInfinity(number) ? fallback : number;
             }
             catch
