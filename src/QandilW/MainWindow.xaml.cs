@@ -158,7 +158,7 @@ namespace QandilW
                                  FormatNumber(snapshot.FeelsLike, "0") + TemperatureUnitText.Text;
 
             HumidityValue.Text = snapshot.Humidity.ToString(CultureInfo.InvariantCulture) + "%";
-            WindValue.Text = FormatNumber(snapshot.WindSpeed, "0.#") + " " + WindUnitLabel();
+            WindValue.Text = FormatNumber(snapshot.WindSpeed, "0.#") + " " + WindUnitSuffix();
             PressureValue.Text = FormatPressure(snapshot.Pressure);
             AirQualityValue.Text = snapshot.AirQuality.HasValue
                 ? snapshot.AirQuality.Value.ToString(CultureInfo.InvariantCulture)
