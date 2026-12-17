@@ -450,8 +450,11 @@ namespace QandilW
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             MenuPopup.IsOpen = false;
+            var assemblyVersion = typeof(MainWindow).Assembly.GetName().Version;
+            var versionText = assemblyVersion == null ? "—" : assemblyVersion.ToString(3);
             MessageBox.Show(this,
-                Localization.Get(_settings.Language, "AboutText") + "\n\n" +
+                Localization.Get(_settings.Language, "AboutText") + "\n" +
+                Localization.Get(_settings.Language, "Version") + ": " + versionText + "\n\n" +
                 Localization.Get(_settings.Language, "Source") + "\n" +
                 "https://open-meteo.com/",
                 Localization.Get(_settings.Language, "About"),

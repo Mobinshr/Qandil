@@ -26,6 +26,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Read version from VERSION
+        shell: pwsh
+        run: |
+          $version = (Get-Content 'VERSION' -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "VERSION must contain a semantic version such as 1.0.0; found '$version'."
+          }
+          $assemblyVersion = "$version.0"
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ASSEMBLY_VERSION=$assemblyVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Building Qandil-W version $version"
+
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -46,10 +58,15 @@ jobs:
       - name: Build WPF application for x64
         shell: pwsh
         run: |
-          msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64 /warnaserror
+          msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64 "/p:Version=$env:APP_VERSION" "/p:AssemblyVersion=$env:ASSEMBLY_VERSION" "/p:FileVersion=$env:ASSEMBLY_VERSION" /warnaserror
           $exe = 'src/QandilW/bin/x64/Release/Qandil-W.exe'
           if (!(Test-Path $exe)) { throw "Qandil-W.exe was not produced at $exe" }
           if ((Get-Item $exe).Length -lt 100000) { throw 'The built application is unexpectedly small.' }
+          $actualVersion = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $exe).Path).Version.ToString(3)
+          if ($actualVersion -ne $env:APP_VERSION) {
+            throw "Assembly version mismatch. Expected $env:APP_VERSION but built $actualVersion."
+          }
+          Write-Host "Verified application version: $actualVersion"
 
       - name: Run offline startup and data-parser smoke tests
         shell: pwsh
@@ -101,16 +118,18 @@ jobs:
           $source = (Resolve-Path 'src/QandilW/bin/x64/Release').Path
           $output = Join-Path $PWD 'artifacts/installer'
           New-Item -ItemType Directory -Path $output -Force | Out-Null
-          & $iscc '/DAppVersion=1.0.0' "/DSourceDir=$source" "/DOutputDir=$output" "/DIconFile=$icon" 'Installer/Qandil-W.iss'
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$source" "/DOutputDir=$output" "/DIconFile=$icon" 'Installer/Qandil-W.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
-          $setup = Join-Path $output 'Qandil-W-v1.0.0-win-x64-Setup.exe'
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setup = Join-Path $output $setupName
           if (!(Test-Path $setup)) { throw 'The Qandil-W Setup installer was not produced.' }
           if ((Get-Item $setup).Length -lt 1000000) { throw 'The Setup installer is unexpectedly small.' }
 
       - name: Install and verify the packaged application
         shell: pwsh
         run: |
-          $setup = (Resolve-Path 'artifacts/installer/Qandil-W-v1.0.0-win-x64-Setup.exe').Path
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setup = (Resolve-Path (Join-Path 'artifacts/installer' $setupName)).Path
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
           $exe = Join-Path $installDir 'Qandil-W.exe'
           $installer = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER') -Wait -PassThru

@@ -24,7 +24,9 @@ namespace QandilW
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             var client = new HttpClient();
             client.Timeout = TimeSpan.FromSeconds(22);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Qandil-W/1.0.0");
+            var assemblyVersion = typeof(OpenMeteoService).Assembly.GetName().Version;
+            var versionText = assemblyVersion == null ? "1.0.0" : assemblyVersion.ToString(3);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Qandil-W/" + versionText);
             return client;
         }
 

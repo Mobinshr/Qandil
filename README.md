@@ -71,7 +71,9 @@
 ~~~powershell
 python -m pip install Pillow==11.3.0
 python tools/generate-icon.py
-msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64
+$version = (Get-Content VERSION -Raw).Trim()
+$assemblyVersion = "$version.0"
+msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64 "/p:Version=$version" "/p:AssemblyVersion=$assemblyVersion" "/p:FileVersion=$assemblyVersion"
 ~~~
 
 خروجی برنامه در مسیر src/QandilW/bin/x64/Release/ ساخته می‌شود.
@@ -85,7 +87,8 @@ src/QandilW/bin/x64/Release/Qandil-W.exe --smoke-test
 ساخت نصاب با Inno Setup 6:
 
 ~~~powershell
-iscc /DAppVersion=1.0.0 /DSourceDir="src\QandilW\bin\x64\Release" /DOutputDir="artifacts\installer" Installer\Qandil-W.iss
+$version = (Get-Content VERSION -Raw).Trim()
+iscc "/DAppVersion=$version" /DSourceDir="src\QandilW\bin\x64\Release" /DOutputDir="artifacts\installer" Installer\Qandil-W.iss
 ~~~
 
 ## آزمون و کنترل کیفیت
