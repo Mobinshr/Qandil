@@ -147,8 +147,12 @@ namespace QandilW
                        Localization.Get("ar", "CannotRemoveLastCity") != "CannotRemoveLastCity",
                     "Last-city validation message is missing a translation.");
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
+                {
                     Assert(Localization.Get(language, "SourceLinkFailed") != "SourceLinkFailed",
                         "Source-link error text is missing a translation: " + language);
+                    Assert(Localization.Get(language, "UpdateAvailable") != "UpdateAvailable",
+                        "Update-available text is missing a translation: " + language);
+                }
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                 {
