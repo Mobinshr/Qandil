@@ -38,16 +38,21 @@ namespace QandilW
         private bool _isSearching;
         private bool _updateCheckInProgress;
         private bool _closing;
+        private bool _isCompactLayout;
         private DesktopWidgetWindow _desktopWidget;
 
         public MainWindow()
         {
             InitializeComponent();
 
-            // Fit the initial window inside the usable desktop area, including scaled laptop displays.
+            // Fit the initial window inside the usable desktop area, including high-DPI laptop displays.
             var workArea = SystemParameters.WorkArea;
-            Width = Math.Max(MinWidth, Math.Min(Width, workArea.Width - 32));
-            Height = Math.Max(MinHeight, Math.Min(Height, workArea.Height - 32));
+            var availableWidth = Math.Max(540, workArea.Width - 32);
+            var availableHeight = Math.Max(440, workArea.Height - 32);
+            MinWidth = Math.Min(MinWidth, availableWidth);
+            MinHeight = Math.Min(MinHeight, availableHeight);
+            Width = Math.Min(Width, availableWidth);
+            Height = Math.Min(Height, availableHeight);
             Left = workArea.Left + (workArea.Width - Width) / 2;
             Top = workArea.Top + (workArea.Height - Height) / 2;
 
@@ -103,6 +108,39 @@ namespace QandilW
                 ShowDesktopWidget(false);
 
             await CheckForUpdatesAsync(false);
+        }
+
+        private void DashboardGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var compact = e.NewSize.Width < 1040;
+            if (compact != _isCompactLayout)
+            {
+                _isCompactLayout = compact;
+                if (compact)
+                {
+                    MainPanelColumn.Width = new GridLength(1, GridUnitType.Star);
+                    DetailsPanelColumn.Width = new GridLength(0);
+                    Grid.SetColumn(SecondaryPanel, 0);
+                    Grid.SetRow(SecondaryPanel, 1);
+                    PrimaryPanel.Margin = new Thickness(0);
+                    SecondaryPanel.Margin = new Thickness(0, 14, 0, 0);
+                    DashboardMainRow.Height = GridLength.Auto;
+                    DashboardDetailsRow.Height = GridLength.Auto;
+                }
+                else
+                {
+                    MainPanelColumn.Width = new GridLength(1.62, GridUnitType.Star);
+                    DetailsPanelColumn.Width = new GridLength(1, GridUnitType.Star);
+                    Grid.SetColumn(SecondaryPanel, 1);
+                    Grid.SetRow(SecondaryPanel, 0);
+                    PrimaryPanel.Margin = new Thickness(0, 0, 10, 0);
+                    SecondaryPanel.Margin = new Thickness(10, 0, 0, 0);
+                    DashboardMainRow.Height = new GridLength(1, GridUnitType.Star);
+                    DashboardDetailsRow.Height = new GridLength(0);
+                }
+            }
+
+            MetricsGrid.Columns = e.NewSize.Width < 720 ? 2 : 4;
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
