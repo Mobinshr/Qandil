@@ -97,10 +97,11 @@ jobs:
         run: |
           $iscc = $env:ISCC_PATH
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found at ISCC_PATH=$iscc" }
+          $icon = (Resolve-Path 'src/QandilW/Assets/Qandil-W.ico').Path
           $source = (Resolve-Path 'src/QandilW/bin/x64/Release').Path
           $output = Join-Path $PWD 'artifacts/installer'
           New-Item -ItemType Directory -Path $output -Force | Out-Null
-          & $iscc '/DAppVersion=1.0.0' "/DSourceDir=$source" "/DOutputDir=$output" 'Installer/Qandil-W.iss'
+          & $iscc '/DAppVersion=1.0.0' "/DSourceDir=$source" "/DOutputDir=$output" "/DIconFile=$icon" 'Installer/Qandil-W.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
           $setup = Join-Path $output 'Qandil-W-v1.0.0-win-x64-Setup.exe'
           if (!(Test-Path $setup)) { throw 'The Qandil-W Setup installer was not produced.' }
