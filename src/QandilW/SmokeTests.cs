@@ -1,0 +1,117 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Web.Script.Serialization;
+
+namespace QandilW
+{
+    internal static class SmokeTests
+    {
+        public static int Run()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "Qandil-W-smoke-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+
+            try
+            {
+                var store = new SettingsStore(root);
+                var settings = new AppSettings
+                {
+                    Language = "fa",
+                    TemperatureUnit = "c",
+                    WindUnit = "kmh",
+                    RefreshIntervalMinutes = 10,
+                    SelectedCity = CityPlace.Piranshahr()
+                };
+                settings.SavedCities.Add(new CityPlace
+                {
+                    Name = "ارومیه",
+                    Admin1 = "آذربایجان غربی",
+                    Country = "ایران",
+                    Latitude = 37.5527,
+                    Longitude = 45.0761
+                });
+
+                store.Save(settings);
+                var loaded = store.Load();
+                Assert(loaded.Language == "fa", "Persian must be the default language.");
+                Assert(loaded.SavedCities.Count == 2, "Saved cities must survive settings serialization.");
+                Assert(loaded.SelectedCity.Name == "پیرانشهر", "Selected city must survive settings serialization.");
+
+                var forecastJson = BuildForecastFixture();
+                var parsed = OpenMeteoService.ParseForecastJson(forecastJson, CityPlace.Piranshahr(), 42);
+                Assert(Math.Abs(parsed.Temperature - 18.5) < 0.001, "Current temperature parsing failed.");
+                Assert(parsed.Humidity == 54, "Humidity parsing failed.");
+                Assert(parsed.Hourly.Count > 0, "Hourly forecast parsing failed.");
+                Assert(parsed.Daily.Count == 2, "Daily forecast parsing failed.");
+                Assert(parsed.AirQuality == 42, "Air-quality value was not preserved.");
+
+                store.SaveWeatherCache(CityPlace.Piranshahr(), forecastJson, 42);
+                var cached = store.LoadWeatherCache(CityPlace.Piranshahr());
+                Assert(cached != null && !string.IsNullOrWhiteSpace(cached.ForecastJson), "Weather cache round-trip failed.");
+
+                Assert(Localization.Condition(95, true).Icon == "⛈️", "Thunderstorm icon mapping failed.");
+                Assert(!string.IsNullOrWhiteSpace(Localization.Condition(65, true).GetDescription("ckb")), "Sorani weather translation is missing.");
+                Assert(Localization.Get("en", "Weekly") == "7-day forecast", "English localization failed.");
+                Assert(Localization.IsRightToLeft("fa") && !Localization.IsRightToLeft("en"), "Layout direction mapping failed.");
+
+                File.WriteAllText(Path.Combine(root, "SMOKE_TEST_OK.txt"), "Qandil-W smoke tests passed.");
+                return 0;
+            }
+            finally
+            {
+                try { Directory.Delete(root, true); } catch { }
+            }
+        }
+
+        private static string BuildForecastFixture()
+        {
+            var builder = new StringBuilder();
+            builder.Append("{");
+            builder.Append("\"current\":{");
+            builder.Append("\"temperature_2m\":18.5,");
+            builder.Append("\"apparent_temperature\":17.8,");
+            builder.Append("\"relative_humidity_2m\":54,");
+            builder.Append("\"wind_speed_10m\":8.2,");
+            builder.Append("\"pressure_msl\":1012.4,");
+            builder.Append("\"weather_code\":2,");
+            builder.Append("\"is_day\":1,");
+            builder.Append("\"time\":\"2026-12-17T10:00\"");
+            builder.Append("},");
+            builder.Append("\"hourly\":{");
+            builder.Append("\"time\":[");
+            for (var i = 0; i < 24; i++)
+            {
+                if (i > 0) builder.Append(",");
+                builder.Append("\"2026-12-17T").Append(i.ToString("00")).Append(":00\"");
+            }
+            builder.Append("],\"temperature_2m\":[");
+            for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append(18 + i * 0.1); }
+            builder.Append("],\"precipitation_probability\":[");
+            for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append(i % 5 == 0 ? 20 : 5); }
+            builder.Append("],\"precipitation\":[");
+            for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append("0"); }
+            builder.Append("],\"weather_code\":[");
+            for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append("2"); }
+            builder.Append("]},");
+            builder.Append("\"daily\":{");
+            builder.Append("\"time\":[\"2026-12-17\",\"2026-12-18\"],");
+            builder.Append("\"temperature_2m_min\":[10,11],");
+            builder.Append("\"temperature_2m_max\":[20,21],");
+            builder.Append("\"precipitation_probability_max\":[10,15],");
+            builder.Append("\"weather_code\":[2,3],");
+            builder.Append("\"uv_index_max\":[2.4,2.7],");
+            builder.Append("\"sunrise\":[\"2026-12-17T07:15\",\"2026-12-18T07:16\"],");
+            builder.Append("\"sunset\":[\"2026-12-17T16:45\",\"2026-12-18T16:45\"],");
+            builder.Append("\"precipitation_sum\":[0,0]");
+            builder.Append("}}");
+            return builder.ToString();
+        }
+
+        private static void Assert(bool condition, string message)
+        {
+            if (!condition)
+                throw new InvalidOperationException(message);
+        }
+    }
+}
