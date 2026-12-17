@@ -1,0 +1,375 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace QandilW
+{
+    public static class Localization
+    {
+        private static readonly Dictionary<string, Dictionary<string, string>> Texts =
+            new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["fa"] = new Dictionary<string, string>
+                {
+                    ["WindowTitle"]="قندیل | آب‌وهوا",
+                    ["Brand"]="قندیل",
+                    ["Search"]="جست‌وجوی شهر",
+                    ["SearchButton"]="جست‌وجو",
+                    ["Refresh"]="به‌روزرسانی",
+                    ["Settings"]="تنظیمات",
+                    ["ManageCities"]="مدیریت شهرها",
+                    ["About"]="درباره قندیل",
+                    ["CurrentWeather"]="وضعیت فعلی",
+                    ["FeelsLike"]="دمای احساسی",
+                    ["Humidity"]="رطوبت",
+                    ["Wind"]="سرعت باد",
+                    ["Pressure"]="فشار هوا",
+                    ["AirQuality"]="کیفیت هوا",
+                    ["Hourly"]="پیش‌بینی ساعت‌های آینده",
+                    ["Weekly"]="پیش‌بینی هفت‌روزه",
+                    ["Sunrise"]="طلوع خورشید",
+                    ["Sunset"]="غروب خورشید",
+                    ["UV"]="شاخص فرابنفش",
+                    ["Rain"]="احتمال بارش",
+                    ["Loading"]="در حال دریافت اطلاعات هوا...",
+                    ["Ready"]="اطلاعات آب‌وهوا به‌روز شد",
+                    ["Offline"]="اتصال برقرار نیست؛ آخرین اطلاعات ذخیره‌شده نمایش داده می‌شود",
+                    ["NoData"]="اطلاعاتی برای نمایش وجود ندارد",
+                    ["SearchHint"]="نام شهر را به فارسی یا انگلیسی وارد کن",
+                    ["NoResults"]="شهری پیدا نشد",
+                    ["SavedCities"]="شهرهای ذخیره‌شده",
+                    ["RemoveCity"]="حذف شهر انتخاب‌شده",
+                    ["Language"]="زبان برنامه",
+                    ["TemperatureUnit"]="واحد دما",
+                    ["WindUnit"]="واحد باد",
+                    ["PrecipitationUnit"]="واحد بارش",
+                    ["PressureUnit"]="واحد فشار",
+                    ["RefreshInterval"]="فاصلهٔ به‌روزرسانی",
+                    ["Save"]="ذخیره تنظیمات",
+                    ["Close"]="بستن",
+                    ["AboutText"]="قندیل برای ویندوز\nنسخهٔ دسکتاپ قندیل\nساخته شده توسط mobin\nمنبع دادهٔ هواشناسی: Open-Meteo",
+                    ["Source"]="منبع داده: Open-Meteo",
+                    ["Author"]="ساخته شده توسط mobin",
+                    ["LastUpdated"]="آخرین به‌روزرسانی",
+                    ["CityLimit"]="حداکثر ۱۲ شهر قابل ذخیره است",
+                    ["CityRemoved"]="شهر از فهرست حذف شد",
+                    ["SearchFailed"]="جست‌وجوی شهر انجام نشد؛ اتصال اینترنت را بررسی کن",
+                    ["WeatherFailed"]="دریافت اطلاعات هوا انجام نشد",
+                    ["Cached"]="نمایش آخرین دادهٔ ذخیره‌شده",
+                    ["Now"]="اکنون",
+                    ["Today"]="امروز",
+                    ["Tomorrow"]="فردا",
+                    ["Celsius"]="سلسیوس",
+                    ["Fahrenheit"]="فارنهایت",
+                    ["Kmh"]="کیلومتر بر ساعت",
+                    ["Ms"]="متر بر ثانیه",
+                    ["Mph"]="مایل بر ساعت",
+                    ["Millimeter"]="میلی‌متر",
+                    ["Inch"]="اینچ",
+                    ["Hpa"]="هکتوپاسکال",
+                    ["Inhg"]="اینچ جیوه",
+                    ["Minute5"]="۵ دقیقه",
+                    ["Minute10"]="۱۰ دقیقه",
+                    ["Minute15"]="۱۵ دقیقه",
+                    ["Minute30"]="۳۰ دقیقه"
+                },
+                ["en"] = new Dictionary<string, string>
+                {
+                    ["WindowTitle"]="Qandil | Weather",
+                    ["Brand"]="Qandil",
+                    ["Search"]="Search city",
+                    ["SearchButton"]="Search",
+                    ["Refresh"]="Refresh",
+                    ["Settings"]="Settings",
+                    ["ManageCities"]="Manage cities",
+                    ["About"]="About Qandil",
+                    ["CurrentWeather"]="Current weather",
+                    ["FeelsLike"]="Feels like",
+                    ["Humidity"]="Humidity",
+                    ["Wind"]="Wind speed",
+                    ["Pressure"]="Pressure",
+                    ["AirQuality"]="Air quality",
+                    ["Hourly"]="Hourly forecast",
+                    ["Weekly"]="7-day forecast",
+                    ["Sunrise"]="Sunrise",
+                    ["Sunset"]="Sunset",
+                    ["UV"]="UV index",
+                    ["Rain"]="Rain chance",
+                    ["Loading"]="Loading weather data...",
+                    ["Ready"]="Weather data updated",
+                    ["Offline"]="Offline; showing the latest saved data",
+                    ["NoData"]="No data to display",
+                    ["SearchHint"]="Enter a city name",
+                    ["NoResults"]="No cities found",
+                    ["SavedCities"]="Saved cities",
+                    ["RemoveCity"]="Remove selected city",
+                    ["Language"]="App language",
+                    ["TemperatureUnit"]="Temperature unit",
+                    ["WindUnit"]="Wind unit",
+                    ["PrecipitationUnit"]="Precipitation unit",
+                    ["PressureUnit"]="Pressure unit",
+                    ["RefreshInterval"]="Refresh interval",
+                    ["Save"]="Save settings",
+                    ["Close"]="Close",
+                    ["AboutText"]="Qandil for Windows\nDesktop edition of Qandil\nMade by mobin\nWeather data: Open-Meteo",
+                    ["Source"]="Data source: Open-Meteo",
+                    ["Author"]="Made by mobin",
+                    ["LastUpdated"]="Last updated",
+                    ["CityLimit"]="You can save up to 12 cities",
+                    ["CityRemoved"]="City removed",
+                    ["SearchFailed"]="City search failed. Check your internet connection.",
+                    ["WeatherFailed"]="Weather data could not be loaded",
+                    ["Cached"]="Showing the latest cached data",
+                    ["Now"]="Now",
+                    ["Today"]="Today",
+                    ["Tomorrow"]="Tomorrow",
+                    ["Celsius"]="Celsius",
+                    ["Fahrenheit"]="Fahrenheit",
+                    ["Kmh"]="km/h",
+                    ["Ms"]="m/s",
+                    ["Mph"]="mph",
+                    ["Millimeter"]="Millimetres",
+                    ["Inch"]="Inches",
+                    ["Hpa"]="hPa",
+                    ["Inhg"]="inHg",
+                    ["Minute5"]="5 minutes",
+                    ["Minute10"]="10 minutes",
+                    ["Minute15"]="15 minutes",
+                    ["Minute30"]="30 minutes"
+                },
+                ["ar"] = new Dictionary<string, string>
+                {
+                    ["WindowTitle"]="قنديل | الطقس",
+                    ["Brand"]="قنديل",
+                    ["Search"]="ابحث عن مدينة",
+                    ["SearchButton"]="بحث",
+                    ["Refresh"]="تحديث",
+                    ["Settings"]="الإعدادات",
+                    ["ManageCities"]="إدارة المدن",
+                    ["About"]="حول قنديل",
+                    ["CurrentWeather"]="الطقس الحالي",
+                    ["FeelsLike"]="المحسوسة",
+                    ["Humidity"]="الرطوبة",
+                    ["Wind"]="سرعة الرياح",
+                    ["Pressure"]="الضغط",
+                    ["AirQuality"]="جودة الهواء",
+                    ["Hourly"]="التوقعات بالساعة",
+                    ["Weekly"]="توقعات 7 أيام",
+                    ["Sunrise"]="الشروق",
+                    ["Sunset"]="الغروب",
+                    ["UV"]="مؤشر الأشعة فوق البنفسجية",
+                    ["Rain"]="احتمال المطر",
+                    ["Loading"]="جارٍ تحميل بيانات الطقس...",
+                    ["Ready"]="تم تحديث بيانات الطقس",
+                    ["Offline"]="غير متصل؛ يتم عرض آخر بيانات محفوظة",
+                    ["NoData"]="لا توجد بيانات للعرض",
+                    ["SearchHint"]="أدخل اسم المدينة",
+                    ["NoResults"]="لم يتم العثور على مدن",
+                    ["SavedCities"]="المدن المحفوظة",
+                    ["RemoveCity"]="إزالة المدينة المحددة",
+                    ["Language"]="لغة التطبيق",
+                    ["TemperatureUnit"]="وحدة الحرارة",
+                    ["WindUnit"]="وحدة الرياح",
+                    ["PrecipitationUnit"]="وحدة الهطول",
+                    ["PressureUnit"]="وحدة الضغط",
+                    ["RefreshInterval"]="فاصل التحديث",
+                    ["Save"]="حفظ الإعدادات",
+                    ["Close"]="إغلاق",
+                    ["AboutText"]="قنديل لنظام Windows\nنسخة سطح المكتب من قنديل\nصنع بواسطة mobin\nمصدر الطقس: Open-Meteo",
+                    ["Source"]="مصدر البيانات: Open-Meteo",
+                    ["Author"]="صنع بواسطة mobin",
+                    ["LastUpdated"]="آخر تحديث",
+                    ["CityLimit"]="يمكن حفظ 12 مدينة كحد أقصى",
+                    ["CityRemoved"]="تمت إزالة المدينة",
+                    ["SearchFailed"]="تعذر البحث عن المدينة. تحقق من اتصال الإنترنت.",
+                    ["WeatherFailed"]="تعذر تحميل بيانات الطقس",
+                    ["Cached"]="يتم عرض آخر بيانات محفوظة",
+                    ["Now"]="الآن",
+                    ["Today"]="اليوم",
+                    ["Tomorrow"]="غدًا",
+                    ["Celsius"]="مئوية",
+                    ["Fahrenheit"]="فهرنهايت",
+                    ["Kmh"]="كم/س",
+                    ["Ms"]="م/ث",
+                    ["Mph"]="ميل/س",
+                    ["Millimeter"]="ملليمتر",
+                    ["Inch"]="بوصة",
+                    ["Hpa"]="هكتوباسكال",
+                    ["Inhg"]="بوصة زئبق",
+                    ["Minute5"]="5 دقائق",
+                    ["Minute10"]="10 دقائق",
+                    ["Minute15"]="15 دقيقة",
+                    ["Minute30"]="30 دقيقة"
+                },
+                ["ckb"] = new Dictionary<string, string>
+                {
+                    ["WindowTitle"]="قەندیل | کەشوهەوا",
+                    ["Brand"]="قەندیل",
+                    ["Search"]="گەڕان بۆ شار",
+                    ["SearchButton"]="گەڕان",
+                    ["Refresh"]="نوێکردنەوە",
+                    ["Settings"]="ڕێکخستنەکان",
+                    ["ManageCities"]="بەڕێوەبردنی شارەکان",
+                    ["About"]="دەربارەی قەندیل",
+                    ["CurrentWeather"]="کەشوهەوای ئێستا",
+                    ["FeelsLike"]="هەستی پێدەکرێت",
+                    ["Humidity"]="شێ",
+                    ["Wind"]="خێرایی با",
+                    ["Pressure"]="فشاری هەوا",
+                    ["AirQuality"]="کوالێتی هەوا",
+                    ["Hourly"]="پێشبینی کاتژمێری",
+                    ["Weekly"]="پێشبینی ٧ ڕۆژ",
+                    ["Sunrise"]="هەڵاتنی خۆر",
+                    ["Sunset"]="ئاوابوونی خۆر",
+                    ["UV"]="پێوەری UV",
+                    ["Rain"]="ئەگەری باران",
+                    ["Loading"]="زانیاریی کەشوهەوا وەردەگیرێت...",
+                    ["Ready"]="زانیاریی کەشوهەوا نوێکرایەوە",
+                    ["Offline"]="پەیوەندی نییە؛ دوا زانیاریی پاشەکەوتکراو پیشان دەدرێت",
+                    ["NoData"]="هیچ زانیارییەک بۆ پیشاندان نییە",
+                    ["SearchHint"]="ناوی شار بنووسە",
+                    ["NoResults"]="هیچ شارێک نەدۆزرایەوە",
+                    ["SavedCities"]="شارە پاشەکەوتکراوەکان",
+                    ["RemoveCity"]="سڕینەوەی شاری دیاریکراو",
+                    ["Language"]="زمانی بەرنامە",
+                    ["TemperatureUnit"]="یەکەی پلەی گەرمی",
+                    ["WindUnit"]="یەکەی با",
+                    ["PrecipitationUnit"]="یەکەی بارانبارین",
+                    ["PressureUnit"]="یەکەی فشار",
+                    ["RefreshInterval"]="ماوەی نوێکردنەوە",
+                    ["Save"]="پاشەکەوتکردنی ڕێکخستنەکان",
+                    ["Close"]="داخستن",
+                    ["AboutText"]="قەندیل بۆ Windows\nوەشانی دێسکتۆپی قەندیل\nدروستکراوە لەلایەن mobin\nسەرچاوەی کەشوهەوا: Open-Meteo",
+                    ["Source"]="سەرچاوەی زانیاری: Open-Meteo",
+                    ["Author"]="دروستکراوە لەلایەن mobin",
+                    ["LastUpdated"]="دوایین نوێکردنەوە",
+                    ["CityLimit"]="تا ١٢ شار دەتوانرێت پاشەکەوت بکرێت",
+                    ["CityRemoved"]="شارەکە سڕایەوە",
+                    ["SearchFailed"]="گەڕانی شار سەرکەوتوو نەبوو؛ پەیوەندی ئینتەرنێت بپشکنە",
+                    ["WeatherFailed"]="زانیاریی کەشوهەوا وەرنەگیرا",
+                    ["Cached"]="دوا زانیاریی پاشەکەوتکراو پیشان دەدرێت",
+                    ["Now"]="ئێستا",
+                    ["Today"]="ئەمڕۆ",
+                    ["Tomorrow"]="سبەی",
+                    ["Celsius"]="سیلیزی",
+                    ["Fahrenheit"]="فاهەنهایت",
+                    ["Kmh"]="کم/کاتژمێر",
+                    ["Ms"]="م/چرکە",
+                    ["Mph"]="مایل/کاتژمێر",
+                    ["Millimeter"]="مللیمەتر",
+                    ["Inch"]="ئینچ",
+                    ["Hpa"]="hPa",
+                    ["Inhg"]="inHg",
+                    ["Minute5"]="٥ خولەک",
+                    ["Minute10"]="١٠ خولەک",
+                    ["Minute15"]="١٥ خولەک",
+                    ["Minute30"]="٣٠ خولەک"
+                }
+            };
+
+        public static string Get(string language, string key)
+        {
+            Dictionary<string, string> table;
+            if (!Texts.TryGetValue(language ?? "fa", out table))
+                table = Texts["fa"];
+
+            string value;
+            if (table.TryGetValue(key, out value))
+                return value;
+
+            return Texts["fa"].TryGetValue(key, out value) ? value : key;
+        }
+
+        public static bool IsRightToLeft(string language)
+        {
+            return language != "en";
+        }
+
+        public static CultureInfo Culture(string language)
+        {
+            switch (language)
+            {
+                case "en": return CultureInfo.GetCultureInfo("en-US");
+                case "ar": return CultureInfo.GetCultureInfo("ar-SA");
+                case "ckb": return CultureInfo.GetCultureInfo("ku-Arab-IQ");
+                default: return CultureInfo.GetCultureInfo("fa-IR");
+            }
+        }
+
+        public static string DayName(DateTime date, string language)
+        {
+            var day = (int)date.DayOfWeek;
+            var fa = new[] { "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه" };
+            var en = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+            var ar = new[] { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" };
+            var ckb = new[] { "یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "هەینی", "شەممە" };
+            switch (language)
+            {
+                case "en": return en[day];
+                case "ar": return ar[day];
+                case "ckb": return ckb[day];
+                default: return fa[day];
+            }
+        }
+
+        public static WeatherCondition Condition(int code, bool isDay)
+        {
+            switch (code)
+            {
+                case 0:
+                    return C(isDay ? "☀️" : "🌙", "آسمان صاف", "Clear sky", "سماء صافية", "ئاسمان ڕوون");
+                case 1:
+                    return C(isDay ? "🌤️" : "🌙", "عمدتاً صاف", "Mainly clear", "صحو غالبًا", "زۆربەی ئاسمان ڕوونە");
+                case 2:
+                    return C("⛅", "نیمه‌ابری", "Partly cloudy", "غائم جزئيًا", "نیوە هەوری");
+                case 3:
+                    return C("☁️", "ابری", "Overcast", "غائم", "هەوراو");
+                case 45:
+                case 48:
+                    return C("🌫️", "مه‌آلود", "Fog", "ضباب", "تەمی هەیە");
+                case 51:
+                case 53:
+                case 55:
+                    return C("🌦️", "نم‌نم باران", "Drizzle", "رذاذ", "بارانی سووک");
+                case 56:
+                case 57:
+                    return C("🌧️", "نم‌نم باران یخ‌زن", "Freezing drizzle", "رذاذ متجمد", "بارانی سەرمازا");
+                case 61:
+                case 63:
+                    return C("🌧️", "باران", "Rain", "مطر", "باران");
+                case 65:
+                    return C("🌧️", "باران شدید", "Heavy rain", "مطر غزير", "بارانی توند");
+                case 66:
+                case 67:
+                    return C("🌧️", "باران یخ‌زن", "Freezing rain", "مطر متجمد", "بارانی سەرمازا");
+                case 71:
+                case 73:
+                    return C("🌨️", "بارش برف", "Snow fall", "تساقط الثلوج", "بارینی بەفر");
+                case 75:
+                    return C("❄️", "برف شدید", "Heavy snow", "ثلوج كثيفة", "بەفری توند");
+                case 77:
+                    return C("❄️", "دانه‌های برف", "Snow grains", "حبيبات ثلجية", "دەنکە بەفر");
+                case 80:
+                case 81:
+                    return C("🌦️", "رگبار باران", "Rain showers", "زخات مطر", "بارانی لەناکاو");
+                case 82:
+                    return C("⛈️", "رگبار شدید", "Violent rain showers", "زخات مطر شديدة", "بارانی زۆر توند");
+                case 85:
+                case 86:
+                    return C("🌨️", "رگبار برف", "Snow showers", "زخات ثلجية", "بەفری لەناکاو");
+                case 95:
+                    return C("⛈️", "رعدوبرق", "Thunderstorm", "عاصفة رعدية", "هەورە و برووسکە");
+                case 96:
+                case 99:
+                    return C("⛈️", "رعدوبرق و تگرگ", "Thunderstorm with hail", "عاصفة رعدية مع برد", "هەورە و برووسکە و تەرگ");
+                default:
+                    return C("🌡️", "وضعیت نامشخص", "Unknown conditions", "حالة غير معروفة", "دۆخی نەناسراو");
+            }
+        }
+
+        private static WeatherCondition C(string icon, string fa, string en, string ar, string ckb)
+        {
+            return new WeatherCondition { Icon = icon, Persian = fa, English = en, Arabic = ar, Sorani = ckb };
+        }
+    }
+}
