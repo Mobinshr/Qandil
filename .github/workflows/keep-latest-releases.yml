@@ -1,0 +1,50 @@
+name: Keep latest 4 official releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qandil-windows-release-retention
+  cancel-in-progress: false
+
+jobs:
+  keep-latest-four:
+    name: Retain the four newest stable releases
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete stable releases older than the newest four
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          releases="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -c 'add // []')"
+
+          mapfile -t old_tags < <(
+            jq -r '
+              map(select(.draft == false and .prerelease == false and .published_at != null))
+              | sort_by(.published_at)
+              | reverse
+              | .[4:]
+              | .[].tag_name
+            ' <<< "$releases"
+          )
+
+          if [[ "${#old_tags[@]}" -eq 0 ]]; then
+            echo "There are four or fewer official stable releases. Nothing to delete."
+            exit 0
+          fi
+
+          for tag in "${old_tags[@]}"; do
+            [[ -n "$tag" ]] || continue
+            echo "Deleting old stable release and its tag: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          done
+
+          echo "Release cleanup complete. The four newest official stable releases are retained."
