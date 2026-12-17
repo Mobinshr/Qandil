@@ -1,0 +1,234 @@
+name: Build and verify Qandil-W
+
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+    tags:
+      - "v*"
+    paths-ignore:
+      - README.md
+      - CHANGELOG.md
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qandil-w-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-install-test:
+    name: Build, smoke test and install Windows Setup
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from VERSION
+        shell: pwsh
+        run: |
+          $version = (Get-Content 'VERSION' -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "VERSION must contain a semantic version such as 1.0.0; found '$version'."
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Release tag $env:GITHUB_REF_NAME must match VERSION v$version."
+          }
+          $assemblyVersion = "$version.0"
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ASSEMBLY_VERSION=$assemblyVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Building Qandil-W version $version"
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate application icon
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          python tools/generate-icon.py
+          if (!(Test-Path 'src/QandilW/Assets/Qandil-W.ico')) {
+            throw 'The Qandil-W application icon was not generated.'
+          }
+
+      - name: Build WPF application for x64
+        shell: pwsh
+        run: |
+          msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64 "/p:Version=$env:APP_VERSION" "/p:AssemblyVersion=$env:ASSEMBLY_VERSION" "/p:FileVersion=$env:ASSEMBLY_VERSION" /warnaserror
+          $exe = 'src/QandilW/bin/x64/Release/Qandil-W.exe'
+          if (!(Test-Path $exe)) { throw "Qandil-W.exe was not produced at $exe" }
+          if ((Get-Item $exe).Length -lt 100000) { throw 'The built application is unexpectedly small.' }
+          $actualVersion = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $exe).Path).Version.ToString(3)
+          if ($actualVersion -ne $env:APP_VERSION) {
+            throw "Assembly version mismatch. Expected $env:APP_VERSION but built $actualVersion."
+          }
+          Write-Host "Verified application version: $actualVersion"
+
+      - name: Run offline startup and data-parser smoke tests
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'src/QandilW/bin/x64/Release/Qandil-W.exe').Path
+          $process = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) {
+            $log = Join-Path $env:TEMP 'Qandil-W-smoke-test-error.txt'
+            if (Test-Path $log) { Get-Content $log -Raw | Write-Host }
+            throw "Qandil-W smoke tests failed with exit code $($process.ExitCode)."
+          }
+          Write-Host 'Qandil-W offline smoke tests passed.'
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $programFiles = [Environment]::GetFolderPath('ProgramFiles')
+          $candidates = @(
+            (Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $programFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ChocolateyInstall 'bin\ISCC.exe')
+          )
+          $iscc = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+          if (!$iscc) {
+            choco install innosetup --yes --no-progress --force
+            $iscc = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          }
+
+          if (!$iscc) {
+            $roots = @($programFilesX86, $programFiles, $env:ChocolateyInstall) | Where-Object { $_ -and (Test-Path $_) }
+            foreach ($root in $roots) {
+              $match = Get-ChildItem -Path $root -Filter 'ISCC.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($match) { $iscc = $match.FullName; break }
+            }
+          }
+
+          if (!$iscc) { throw 'Inno Setup compiler could not be located after installation.' }
+          "ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using Inno Setup compiler: $iscc"
+
+      - name: Build standard Windows installer
+        shell: pwsh
+        run: |
+          $iscc = $env:ISCC_PATH
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found at ISCC_PATH=$iscc" }
+          $icon = (Resolve-Path 'src/QandilW/Assets/Qandil-W.ico').Path
+          $source = (Resolve-Path 'src/QandilW/bin/x64/Release').Path
+          $output = Join-Path $PWD 'artifacts/installer'
+          New-Item -ItemType Directory -Path $output -Force | Out-Null
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$source" "/DOutputDir=$output" "/DIconFile=$icon" 'Installer/Qandil-W.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setup = Join-Path $output $setupName
+          if (!(Test-Path $setup)) { throw 'The Qandil-W Setup installer was not produced.' }
+          if ((Get-Item $setup).Length -lt 1000000) { throw 'The Setup installer is unexpectedly small.' }
+
+      - name: Install and verify the packaged application
+        shell: pwsh
+        run: |
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setup = (Resolve-Path (Join-Path 'artifacts/installer' $setupName)).Path
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
+          $exe = Join-Path $installDir 'Qandil-W.exe'
+          $installer = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER') -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Setup failed with exit code $($installer.ExitCode)." }
+          if (!(Test-Path $exe)) { throw 'Setup did not install Qandil-W.exe in the expected folder.' }
+
+          $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($smoke.ExitCode -ne 0) { throw "Installed Qandil-W smoke test failed with exit code $($smoke.ExitCode)." }
+
+          $gui = Start-Process -FilePath $exe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(15)
+            do {
+              Start-Sleep -Seconds 1
+              $gui.Refresh()
+              if ($gui.HasExited) { throw "Installed Qandil-W exited during GUI startup with code $($gui.ExitCode)." }
+            } while ($gui.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+            if ($gui.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Qandil-W did not create its main desktop window.' }
+            Write-Host "Qandil-W desktop window opened: $($gui.MainWindowTitle)"
+          }
+          finally {
+            $gui.Refresh()
+            if (!$gui.HasExited) { Stop-Process -Id $gui.Id -Force }
+          }
+
+          $uninstaller = Get-ChildItem $installDir -Filter 'unins*.exe' | Select-Object -First 1
+          if ($null -eq $uninstaller) { throw 'The uninstaller was not installed.' }
+          Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait
+          if (Test-Path $installDir) { throw 'Qandil-W was not removed cleanly by its uninstaller.' }
+          Write-Host 'The packaged installer, installed app and uninstaller all passed.'
+
+      - name: Verify the project has no preview release workflow
+        shell: pwsh
+        run: |
+          $releaseFiles = Get-ChildItem '.github/workflows' -File -ErrorAction SilentlyContinue |
+            Where-Object { (Get-Content $_.FullName -Raw) -match 'prerelease:\s*true|draft:\s*true' }
+          if ($releaseFiles) {
+            throw 'Preview or draft release configuration is not allowed in Qandil-W.'
+          }
+          Write-Host 'No preview or draft release configuration was found.'
+
+      - name: Upload Windows installer for manual testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup
+          path: artifacts/installer/Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Publish official stable GitHub Release (main or tag)
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $expectedTag = "v$env:APP_VERSION"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "Refusing to publish unexpected tag $env:GITHUB_REF_NAME; expected $expectedTag."
+          }
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setupPath = Join-Path 'artifacts/installer' $setupName
+          if (!(Test-Path $setupPath)) { throw "The official Setup asset was not found: $setupPath" }
+
+          gh release view $expectedTag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null
+          $releaseLookupExitCode = $LASTEXITCODE
+          if ($releaseLookupExitCode -eq 0) {
+            Write-Host "Stable release $expectedTag already exists; skipping duplicate publication."
+          } else {
+            gh release create $expectedTag $setupPath --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Qandil-W $env:APP_VERSION" --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw "Creating the stable GitHub Release failed with exit code $LASTEXITCODE." }
+          }
+
+      - name: Retain latest four stable releases
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          releases="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -c 'add // []')"
+          mapfile -t old_tags < <(
+            jq -r '
+              map(select(.draft == false and .prerelease == false and .published_at != null))
+              | sort_by(.published_at)
+              | reverse
+              | .[4:]
+              | .[].tag_name
+            ' <<< "$releases"
+          )
+          for tag in "${old_tags[@]}"; do
+            [[ -n "$tag" ]] || continue
+            echo "Deleting old stable release and tag: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          done
+          echo "The four newest stable releases are retained."
+
