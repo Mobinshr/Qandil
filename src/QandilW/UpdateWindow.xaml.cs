@@ -74,8 +74,9 @@ namespace QandilW
             {
                 if (IsVisible) { StatusText.Text = Localization.Get(_language, "UpdateDownloadFailed"); DownloadButton.IsEnabled = true; }
             }
-            catch
+            catch (Exception downloadError)
             {
+                DiagnosticLogger.Warning("Update download window failed.", downloadError);
                 if (IsVisible) { StatusText.Text = Localization.Get(_language, "UpdateDownloadFailed"); DownloadButton.IsEnabled = true; }
             }
             finally
@@ -97,8 +98,9 @@ namespace QandilW
                 StatusText.Text = Localization.Get(_language, "InstallUpdate");
                 Application.Current.Shutdown();
             }
-            catch
+            catch (Exception installError)
             {
+                DiagnosticLogger.Error("Could not start the update installer.", installError);
                 StatusText.Text = Localization.Get(_language, "UpdateInstallFailed");
                 InstallButton.IsEnabled = true;
             }
