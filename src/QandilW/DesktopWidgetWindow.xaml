@@ -81,13 +81,13 @@
             </Border>
 
             <StackPanel Grid.Row="3" Margin="2,12,2,0">
-                <TextBlock x:Name="DetailsText" Text="رطوبت —  ·  باد —" Foreground="#C8D6E3" FontSize="11" Margin="0,0,0,5"/>
+                <TextBlock x:Name="DetailsText" Text="رطوبت —  ·  باد —" Foreground="#C8D6E3" FontSize="11" Margin="0,0,0,5" TextTrimming="CharacterEllipsis"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="UpdatedText" Text="به‌روزرسانی —" Foreground="#91A6B8" FontSize="10" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="UpdatedText" Text="به‌روزرسانی —" Foreground="#91A6B8" FontSize="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button x:Name="OpenMainButton"
                                 Content="باز کردن قندیل"
