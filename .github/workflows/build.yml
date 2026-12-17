@@ -192,3 +192,27 @@ jobs:
           gh release create $expectedTag $setupPath --repo $env:GITHUB_REPOSITORY --title "Qandil-W $env:APP_VERSION" --generate-notes --verify-tag
           if ($LASTEXITCODE -ne 0) { throw "Creating the stable GitHub Release failed with exit code $LASTEXITCODE." }
 
+      - name: Retain latest four stable releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          releases="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -c 'add // []')"
+          mapfile -t old_tags < <(
+            jq -r '
+              map(select(.draft == false and .prerelease == false and .published_at != null))
+              | sort_by(.published_at)
+              | reverse
+              | .[4:]
+              | .[].tag_name
+            ' <<< "$releases"
+          )
+          for tag in "${old_tags[@]}"; do
+            [[ -n "$tag" ]] || continue
+            echo "Deleting old stable release and tag: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          done
+          echo "The four newest stable releases are retained."
+
