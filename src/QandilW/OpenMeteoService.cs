@@ -38,8 +38,14 @@ namespace QandilW
             var latitude = city.Latitude.ToString("0.####", CultureInfo.InvariantCulture);
             var longitude = city.Longitude.ToString("0.####", CultureInfo.InvariantCulture);
             var temperatureUnit = settings.TemperatureUnit == "f" ? "fahrenheit" : "celsius";
-            var windUnit = settings.WindUnit ?? "kmh";
+            var windUnit = settings.WindUnit == "ms" || settings.WindUnit == "mph" ? settings.WindUnit : "kmh";
             var precipitationUnit = settings.PrecipitationUnit == "inch" ? "inch" : "mm";
+            var cacheSettings = new AppSettings
+            {
+                TemperatureUnit = settings.TemperatureUnit == "f" ? "f" : "c",
+                WindUnit = windUnit,
+                PrecipitationUnit = precipitationUnit
+            };
 
             var url = "https://api.open-meteo.com/v1/forecast" +
                       "?latitude=" + latitude +
@@ -57,12 +63,12 @@ namespace QandilW
                 var forecastJson = await Client.GetStringAsync(url).ConfigureAwait(false);
                 var airQuality = await FetchAirQualityAsync(latitude, longitude).ConfigureAwait(false);
                 var snapshot = ParseForecastJson(forecastJson, city, airQuality);
-                _store.SaveWeatherCache(city, forecastJson, airQuality);
+                _store.SaveWeatherCache(city, forecastJson, airQuality, cacheSettings);
                 return snapshot;
             }
             catch (Exception networkError)
             {
-                var cached = _store.LoadWeatherCache(city);
+                var cached = _store.LoadWeatherCache(city, cacheSettings);
                 if (cached != null)
                 {
                     var snapshot = ParseForecastJson(cached.ForecastJson, city, cached.AirQuality);

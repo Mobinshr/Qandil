@@ -10,6 +10,9 @@ namespace QandilW
     {
         public string ForecastJson { get; set; }
         public int? AirQuality { get; set; }
+        public string TemperatureUnit { get; set; }
+        public string WindUnit { get; set; }
+        public string PrecipitationUnit { get; set; }
         public long SavedAtUnixSeconds { get; set; }
     }
 
@@ -99,9 +102,9 @@ namespace QandilW
             ReplaceFileAtomically(temporary, path);
         }
 
-        public void SaveWeatherCache(CityPlace city, string forecastJson, int? airQuality)
+        public void SaveWeatherCache(CityPlace city, string forecastJson, int? airQuality, AppSettings settings)
         {
-            if (city == null || string.IsNullOrWhiteSpace(forecastJson))
+            if (city == null || string.IsNullOrWhiteSpace(forecastJson) || settings == null)
                 return;
 
             Directory.CreateDirectory(RootDirectory);
@@ -109,20 +112,23 @@ namespace QandilW
             {
                 ForecastJson = forecastJson,
                 AirQuality = airQuality,
+                TemperatureUnit = NormalizeTemperatureUnit(settings),
+                WindUnit = NormalizeWindUnit(settings),
+                PrecipitationUnit = NormalizePrecipitationUnit(settings),
                 SavedAtUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             };
-            var path = CacheFilePath(city);
+            var path = CacheFilePath(city, settings);
             var temporary = path + ".tmp";
             File.WriteAllText(temporary, JsonConvert.SerializeObject(payload, _jsonSettings));
             ReplaceFileAtomically(temporary, path);
         }
 
-        public WeatherCachePayload LoadWeatherCache(CityPlace city)
+        public WeatherCachePayload LoadWeatherCache(CityPlace city, AppSettings settings)
         {
-            if (city == null)
+            if (city == null || settings == null)
                 return null;
 
-            var path = CacheFilePath(city);
+            var path = CacheFilePath(city, settings);
             if (!File.Exists(path))
                 return null;
 
@@ -130,6 +136,11 @@ namespace QandilW
             {
                 var payload = JsonConvert.DeserializeObject<WeatherCachePayload>(File.ReadAllText(path), _jsonSettings);
                 if (payload == null || string.IsNullOrWhiteSpace(payload.ForecastJson))
+                    return null;
+
+                if (!string.Equals(payload.TemperatureUnit, NormalizeTemperatureUnit(settings), StringComparison.Ordinal) ||
+                    !string.Equals(payload.WindUnit, NormalizeWindUnit(settings), StringComparison.Ordinal) ||
+                    !string.Equals(payload.PrecipitationUnit, NormalizePrecipitationUnit(settings), StringComparison.Ordinal))
                     return null;
 
                 var ageSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - payload.SavedAtUnixSeconds;
@@ -144,10 +155,29 @@ namespace QandilW
             }
         }
 
-        private string CacheFilePath(CityPlace city)
+        private string CacheFilePath(CityPlace city, AppSettings settings)
         {
             var key = city.CacheKey.Replace("-", "m").Replace(".", "_");
-            return Path.Combine(RootDirectory, "weather_" + key + ".json");
+            var units = NormalizeTemperatureUnit(settings) + "_" +
+                        NormalizeWindUnit(settings) + "_" +
+                        NormalizePrecipitationUnit(settings);
+            return Path.Combine(RootDirectory, "weather_" + key + "_" + units + ".json");
+        }
+
+        private static string NormalizeTemperatureUnit(AppSettings settings)
+        {
+            return settings != null && settings.TemperatureUnit == "f" ? "f" : "c";
+        }
+
+        private static string NormalizeWindUnit(AppSettings settings)
+        {
+            var value = settings == null ? null : settings.WindUnit;
+            return value == "ms" || value == "mph" ? value : "kmh";
+        }
+
+        private static string NormalizePrecipitationUnit(AppSettings settings)
+        {
+            return settings != null && settings.PrecipitationUnit == "inch" ? "inch" : "mm";
         }
 
         private static void ReplaceFileAtomically(string temporary, string destination)

@@ -45,9 +45,23 @@ namespace QandilW
                 Assert(parsed.Daily.Count == 2, "Daily forecast parsing failed.");
                 Assert(parsed.AirQuality == 42, "Air-quality value was not preserved.");
 
-                store.SaveWeatherCache(CityPlace.Piranshahr(), forecastJson, 42);
-                var cached = store.LoadWeatherCache(CityPlace.Piranshahr());
+                store.SaveWeatherCache(CityPlace.Piranshahr(), forecastJson, 42, settings);
+                var cached = store.LoadWeatherCache(CityPlace.Piranshahr(), settings);
                 Assert(cached != null && !string.IsNullOrWhiteSpace(cached.ForecastJson), "Weather cache round-trip failed.");
+
+                var fahrenheitSettings = new AppSettings
+                {
+                    TemperatureUnit = "f",
+                    WindUnit = settings.WindUnit,
+                    PrecipitationUnit = settings.PrecipitationUnit
+                };
+                Assert(store.LoadWeatherCache(CityPlace.Piranshahr(), fahrenheitSettings) == null,
+                    "A cached Celsius forecast must not be reused for Fahrenheit settings.");
+                store.SaveWeatherCache(CityPlace.Piranshahr(), forecastJson, 42, fahrenheitSettings);
+                Assert(store.LoadWeatherCache(CityPlace.Piranshahr(), fahrenheitSettings) != null,
+                    "Fahrenheit cache round-trip failed.");
+                Assert(store.LoadWeatherCache(CityPlace.Piranshahr(), settings) != null,
+                    "Saving Fahrenheit cache must not overwrite Celsius cache.");
 
                 Assert(Localization.Condition(95, true).Icon == "⛈️", "Thunderstorm icon mapping failed.");
                 Assert(!string.IsNullOrWhiteSpace(Localization.Condition(65, true).GetDescription("ckb")), "Sorani weather translation is missing.");

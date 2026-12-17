@@ -29,12 +29,20 @@ namespace QandilW
         private WeatherSnapshot _weather;
         private bool _suppressCitySelection;
         private bool _isLoading;
+        private bool _reloadWeatherAfterCurrent;
         private bool _isSearching;
         private bool _closing;
 
         public MainWindow()
         {
             InitializeComponent();
+
+            // Fit the initial window inside the usable desktop area, including scaled laptop displays.
+            var workArea = SystemParameters.WorkArea;
+            Width = Math.Max(MinWidth, Math.Min(Width, workArea.Width - 32));
+            Height = Math.Max(MinHeight, Math.Min(Height, workArea.Height - 32));
+            Left = workArea.Left + (workArea.Width - Width) / 2;
+            Top = workArea.Top + (workArea.Height - Height) / 2;
 
             _settingsStore = new SettingsStore();
             _weatherService = new OpenMeteoService(_settingsStore);
@@ -97,6 +105,7 @@ namespace QandilW
             if (_closing || _isLoading || _activeCity == null)
                 return;
 
+            var requestedCity = _activeCity;
             _isLoading = true;
             RefreshButton.IsEnabled = false;
             StatusText.Text = Localization.Get(_settings.Language, "Loading");
@@ -104,9 +113,14 @@ namespace QandilW
 
             try
             {
-                var snapshot = await _weatherService.FetchWeatherAsync(_activeCity, _settings);
+                var snapshot = await _weatherService.FetchWeatherAsync(requestedCity, _settings);
                 if (_closing)
                     return;
+                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey)
+                {
+                    _reloadWeatherAfterCurrent = true;
+                    return;
+                }
 
                 _weather = snapshot;
                 ApplyWeather(snapshot);
@@ -128,9 +142,15 @@ namespace QandilW
             }
             catch (Exception ex)
             {
+                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey)
+                {
+                    _reloadWeatherAfterCurrent = true;
+                    return;
+                }
+
                 StatusText.Text = Localization.Get(_settings.Language, "WeatherFailed");
                 StatusDot.Fill = new SolidColorBrush(Color.FromRgb(235, 119, 105));
-                if (_weather == null)
+                if (_weather == null || _weather.City == null || _weather.City.CacheKey != requestedCity.CacheKey)
                 {
                     CurrentConditionText.Text = ex.Message;
                     TemperatureText.Text = "--";
@@ -140,7 +160,27 @@ namespace QandilW
             {
                 _isLoading = false;
                 RefreshButton.IsEnabled = true;
+
+                if (_reloadWeatherAfterCurrent && !_closing)
+                {
+                    _reloadWeatherAfterCurrent = false;
+                    await LoadWeatherAsync(false);
+                }
             }
+        }
+
+        private void RequestWeatherReload()
+        {
+            if (_closing)
+                return;
+
+            if (_isLoading)
+            {
+                _reloadWeatherAfterCurrent = true;
+                return;
+            }
+
+            _ = LoadWeatherAsync(false);
         }
 
         private void ApplyWeather(WeatherSnapshot snapshot)
@@ -149,7 +189,7 @@ namespace QandilW
             var condition = Localization.Condition(snapshot.WeatherCode, snapshot.IsDay);
 
             CityNameText.Text = snapshot.City.DisplayName;
-            CurrentDateText.Text = DateTime.Now.ToString("dddd, dd MMMM yyyy", Localization.Culture(language));
+            CurrentDateText.Text = FormatCityDate(snapshot.CurrentTime, language);
             CurrentConditionText.Text = condition.GetDescription(language);
             WeatherIconText.Text = condition.Icon;
             TemperatureText.Text = FormatNumber(snapshot.Temperature, "0");
@@ -230,7 +270,7 @@ namespace QandilW
             _activeCity = selected;
             _settings.SelectedCity = selected;
             SaveCurrentSettings();
-            _ = LoadWeatherAsync(false);
+            RequestWeatherReload();
         }
 
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -288,14 +328,21 @@ namespace QandilW
             }
             catch
             {
-                StatusText.Text = Localization.Get(_settings.Language, "SearchFailed");
-                StatusDot.Fill = new SolidColorBrush(Color.FromRgb(235, 119, 105));
-                SearchPopup.IsOpen = false;
+                if (!_closing && SearchBox.Text.Trim() == query)
+                {
+                    StatusText.Text = Localization.Get(_settings.Language, "SearchFailed");
+                    StatusDot.Fill = new SolidColorBrush(Color.FromRgb(235, 119, 105));
+                    SearchPopup.IsOpen = false;
+                }
             }
             finally
             {
                 _isSearching = false;
                 SearchButton.IsEnabled = true;
+
+                // If the user typed a newer query while this request was running, process it next.
+                if (!_closing && SearchBox.Text.Trim().Length >= 2 && SearchBox.Text.Trim() != query)
+                    _searchTimer.Start();
             }
         }
 
@@ -326,7 +373,7 @@ namespace QandilW
             SearchPopup.IsOpen = false;
             SearchResultsList.SelectedItem = null;
             SaveCurrentSettings();
-            _ = LoadWeatherAsync(false);
+            RequestWeatherReload();
         }
 
         private void MenuButton_Click(object sender, RoutedEventArgs e)
@@ -368,7 +415,7 @@ namespace QandilW
 
             if (_savedCities.Count <= 1)
             {
-                StatusText.Text = Localization.Get(_settings.Language, "CityLimit");
+                StatusText.Text = Localization.Get(_settings.Language, "CannotRemoveLastCity");
                 return;
             }
 
@@ -382,7 +429,7 @@ namespace QandilW
                 _suppressCitySelection = true;
                 CityCombo.SelectedItem = _activeCity;
                 _suppressCitySelection = false;
-                _ = LoadWeatherAsync(false);
+                RequestWeatherReload();
             }
 
             SaveCurrentSettings();
@@ -411,7 +458,7 @@ namespace QandilW
             if (_weather != null)
                 ApplyWeather(_weather);
 
-            _ = LoadWeatherAsync(true);
+            RequestWeatherReload();
         }
 
         private void PopulateSettingsControls()
@@ -545,6 +592,31 @@ namespace QandilW
         private static string FormatNumber(double value, string format)
         {
             return value.ToString(format, CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatCityDate(string cityLocalTime, string language)
+        {
+            DateTime cityDate;
+            if (!DateTime.TryParseExact(
+                    cityLocalTime ?? "",
+                    "yyyy-MM-dd'T'HH:mm",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out cityDate))
+            {
+                cityDate = DateTime.Now;
+            }
+
+            var formatted = cityDate.ToString("dddd, dd MMMM yyyy", Localization.Culture(language));
+            var characters = formatted.ToCharArray();
+            for (var i = 0; i < characters.Length; i++)
+            {
+                if (characters[i] >= '\u06F0' && characters[i] <= '\u06F9')
+                    characters[i] = (char)('0' + characters[i] - '\u06F0');
+                else if (characters[i] >= '\u0660' && characters[i] <= '\u0669')
+                    characters[i] = (char)('0' + characters[i] - '\u0660');
+            }
+            return new string(characters);
         }
 
         private static string FormatClock(string value)
