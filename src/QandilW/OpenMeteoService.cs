@@ -63,7 +63,14 @@ namespace QandilW
                 var forecastJson = await Client.GetStringAsync(url).ConfigureAwait(false);
                 var airQuality = await FetchAirQualityAsync(latitude, longitude).ConfigureAwait(false);
                 var snapshot = ParseForecastJson(forecastJson, city, airQuality);
-                _store.SaveWeatherCache(city, forecastJson, airQuality, cacheSettings);
+                try
+                {
+                    _store.SaveWeatherCache(city, forecastJson, airQuality, cacheSettings);
+                }
+                catch
+                {
+                    // A cache write failure must not discard a valid live forecast.
+                }
                 return snapshot;
             }
             catch (Exception networkError)

@@ -27,6 +27,9 @@ namespace QandilW
 
         private CityPlace _activeCity;
         private WeatherSnapshot _weather;
+        private string _weatherTemperatureUnit;
+        private string _weatherWindUnit;
+        private string _weatherPrecipitationUnit;
         private bool _suppressCitySelection;
         private bool _isLoading;
         private bool _reloadWeatherAfterCurrent;
@@ -106,6 +109,19 @@ namespace QandilW
                 return;
 
             var requestedCity = _activeCity;
+            var requestedTemperatureUnit = _settings.TemperatureUnit ?? "c";
+            var requestedWindUnit = _settings.WindUnit ?? "kmh";
+            var requestedPrecipitationUnit = _settings.PrecipitationUnit ?? "mm";
+
+            if (_weather == null || _weather.City == null ||
+                _weather.City.CacheKey != requestedCity.CacheKey ||
+                _weatherTemperatureUnit != requestedTemperatureUnit ||
+                _weatherWindUnit != requestedWindUnit ||
+                _weatherPrecipitationUnit != requestedPrecipitationUnit)
+            {
+                ClearWeatherDisplay(requestedCity);
+            }
+
             _isLoading = true;
             RefreshButton.IsEnabled = false;
             StatusText.Text = Localization.Get(_settings.Language, "Loading");
@@ -116,13 +132,19 @@ namespace QandilW
                 var snapshot = await _weatherService.FetchWeatherAsync(requestedCity, _settings);
                 if (_closing)
                     return;
-                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey)
+                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey ||
+                    _settings.TemperatureUnit != requestedTemperatureUnit ||
+                    _settings.WindUnit != requestedWindUnit ||
+                    _settings.PrecipitationUnit != requestedPrecipitationUnit)
                 {
                     _reloadWeatherAfterCurrent = true;
                     return;
                 }
 
                 _weather = snapshot;
+                _weatherTemperatureUnit = requestedTemperatureUnit;
+                _weatherWindUnit = requestedWindUnit;
+                _weatherPrecipitationUnit = requestedPrecipitationUnit;
                 ApplyWeather(snapshot);
 
                 if (snapshot.IsCached)
@@ -142,7 +164,10 @@ namespace QandilW
             }
             catch (Exception ex)
             {
-                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey)
+                if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey ||
+                    _settings.TemperatureUnit != requestedTemperatureUnit ||
+                    _settings.WindUnit != requestedWindUnit ||
+                    _settings.PrecipitationUnit != requestedPrecipitationUnit)
                 {
                     _reloadWeatherAfterCurrent = true;
                     return;
@@ -152,7 +177,7 @@ namespace QandilW
                 StatusDot.Fill = new SolidColorBrush(Color.FromRgb(235, 119, 105));
                 if (_weather == null || _weather.City == null || _weather.City.CacheKey != requestedCity.CacheKey)
                 {
-                    CurrentConditionText.Text = ex.Message;
+                    CurrentConditionText.Text = Localization.Get(_settings.Language, "WeatherFailed");
                     TemperatureText.Text = "--";
                 }
             }
@@ -183,6 +208,30 @@ namespace QandilW
             _ = LoadWeatherAsync(false);
         }
 
+        private void ClearWeatherDisplay(CityPlace city)
+        {
+            _weather = null;
+            CityNameText.Text = city == null ? "" : city.DisplayName;
+            CurrentDateText.Text = "—";
+            CurrentConditionText.Text = Localization.Get(_settings.Language, "Loading");
+            WeatherIconText.Text = "🌡️";
+            DayNightText.Text = "—";
+            TemperatureText.Text = "--";
+            TemperatureUnitText.Text = _settings.TemperatureUnit == "f" ? "°F" : "°C";
+            FeelsLikeText.Text = "";
+            HumidityValue.Text = "—";
+            WindValue.Text = "—";
+            PressureValue.Text = "—";
+            AirQualityValue.Text = "—";
+            SunriseValue.Text = "—";
+            SunsetValue.Text = "—";
+            UVValue.Text = "—";
+            RainAlertText.Text = "";
+            LastUpdatedText.Text = "";
+            _hourlyItems.Clear();
+            _dailyItems.Clear();
+        }
+
         private void ApplyWeather(WeatherSnapshot snapshot)
         {
             var language = _settings.Language;
@@ -192,6 +241,7 @@ namespace QandilW
             CurrentDateText.Text = FormatCityDate(snapshot.CurrentTime, language);
             CurrentConditionText.Text = condition.GetDescription(language);
             WeatherIconText.Text = condition.Icon;
+            DayNightText.Text = Localization.Get(language, snapshot.IsDay ? "Day" : "Night");
             TemperatureText.Text = FormatNumber(snapshot.Temperature, "0");
             TemperatureUnitText.Text = _settings.TemperatureUnit == "f" ? "°F" : "°C";
             FeelsLikeText.Text = Localization.Get(language, "FeelsLike") + ": " +
@@ -218,7 +268,7 @@ namespace QandilW
             _hourlyItems.Clear();
             foreach (var hour in snapshot.Hourly.Take(24))
             {
-                var hourCondition = Localization.Condition(hour.WeatherCode, true);
+                var hourCondition = Localization.Condition(hour.WeatherCode, IsDaylightAtTime(snapshot, hour.Time));
                 _hourlyItems.Add(new HourlyDisplay
                 {
                     TimeLabel = FormatHour(hour.Time),
@@ -247,7 +297,9 @@ namespace QandilW
                     Icon = dayCondition.Icon,
                     TemperatureRange = FormatNumber(day.MaxTemperature, "0") + "° / " +
                                        FormatNumber(day.MinTemperature, "0") + "°",
-                    RainLabel = day.RainProbability.ToString(CultureInfo.InvariantCulture) + "%",
+                    RainLabel = day.RainProbability.ToString(CultureInfo.InvariantCulture) + "% · " +
+                                FormatNumber(day.PrecipitationSumMm, "0.#") +
+                                (_settings.PrecipitationUnit == "inch" ? " in" : " mm"),
                     Condition = dayCondition.GetDescription(language)
                 });
             }
@@ -439,10 +491,17 @@ namespace QandilW
 
         private void SaveSettingsButton_Click(object sender, RoutedEventArgs e)
         {
+            var nextTemperatureUnit = SelectedTag(TemperatureUnitCombo, "c");
+            var nextWindUnit = SelectedTag(WindUnitCombo, "kmh");
+            var nextPrecipitationUnit = SelectedTag(PrecipitationUnitCombo, "mm");
+            var unitsChanged = _settings.TemperatureUnit != nextTemperatureUnit ||
+                               _settings.WindUnit != nextWindUnit ||
+                               _settings.PrecipitationUnit != nextPrecipitationUnit;
+
             _settings.Language = SelectedTag(LanguageCombo, "fa");
-            _settings.TemperatureUnit = SelectedTag(TemperatureUnitCombo, "c");
-            _settings.WindUnit = SelectedTag(WindUnitCombo, "kmh");
-            _settings.PrecipitationUnit = SelectedTag(PrecipitationUnitCombo, "mm");
+            _settings.TemperatureUnit = nextTemperatureUnit;
+            _settings.WindUnit = nextWindUnit;
+            _settings.PrecipitationUnit = nextPrecipitationUnit;
             _settings.PressureUnit = SelectedTag(PressureUnitCombo, "hpa");
             int interval;
             if (!int.TryParse(SelectedTag(RefreshIntervalCombo, "5"), out interval))
@@ -450,13 +509,13 @@ namespace QandilW
             _settings.RefreshIntervalMinutes = interval;
 
             SaveCurrentSettings();
-            ApplyLocalization();
+            ApplyLocalization(!unitsChanged);
             PopulateSettingsControls();
             UpdateRefreshTimer();
             SettingsPopup.IsOpen = false;
 
-            if (_weather != null)
-                ApplyWeather(_weather);
+            if (unitsChanged)
+                ClearWeatherDisplay(_activeCity);
 
             RequestWeatherReload();
         }
@@ -491,7 +550,7 @@ namespace QandilW
             return item == null ? fallback : Convert.ToString(item.Tag, CultureInfo.InvariantCulture);
         }
 
-        private void ApplyLocalization()
+        private void ApplyLocalization(bool applyCurrentWeather = true)
         {
             var language = _settings.Language ?? "fa";
             var isRtl = Localization.IsRightToLeft(language);
@@ -544,7 +603,7 @@ namespace QandilW
             PressureUnitCombo.Items[0] = LocalizedComboItem("hpa", Localization.Get(language, "Hpa"));
             PressureUnitCombo.Items[1] = LocalizedComboItem("inhg", Localization.Get(language, "Inhg"));
 
-            if (_weather != null)
+            if (_weather != null && applyCurrentWeather)
                 ApplyWeather(_weather);
         }
 
@@ -592,6 +651,29 @@ namespace QandilW
         private static string FormatNumber(double value, string format)
         {
             return value.ToString(format, CultureInfo.InvariantCulture);
+        }
+
+        private static bool IsDaylightAtTime(WeatherSnapshot snapshot, string localTime)
+        {
+            DateTime hourTime;
+            if (!DateTime.TryParseExact(localTime ?? "", "yyyy-MM-dd'T'HH:mm",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out hourTime))
+                return snapshot.IsDay;
+
+            var dateKey = hourTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var forecastDay = snapshot.Daily.FirstOrDefault(d => d.Date == dateKey);
+            if (forecastDay == null)
+                return snapshot.IsDay;
+
+            DateTime sunrise;
+            DateTime sunset;
+            if (!DateTime.TryParseExact(forecastDay.Sunrise ?? "", "yyyy-MM-dd'T'HH:mm",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out sunrise) ||
+                !DateTime.TryParseExact(forecastDay.Sunset ?? "", "yyyy-MM-dd'T'HH:mm",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out sunset))
+                return snapshot.IsDay;
+
+            return hourTime >= sunrise && hourTime < sunset;
         }
 
         private static string FormatCityDate(string cityLocalTime, string language)
