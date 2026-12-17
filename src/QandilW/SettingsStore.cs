@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Web.Script.Serialization;
+using Newtonsoft.Json;
 
 namespace QandilW
 {
@@ -15,7 +15,7 @@ namespace QandilW
 
     public sealed class SettingsStore
     {
-        private readonly JavaScriptSerializer _serializer;
+        private readonly JsonSerializerSettings _jsonSettings;
         public string RootDirectory { get; private set; }
 
         public SettingsStore(string rootDirectory = null)
@@ -24,10 +24,11 @@ namespace QandilW
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Qandil-W")
                 : rootDirectory;
 
-            _serializer = new JavaScriptSerializer
+            _jsonSettings = new JsonSerializerSettings
             {
-                MaxJsonLength = 4 * 1024 * 1024,
-                RecursionLimit = 64
+                Formatting = Formatting.None,
+                MaxDepth = 64,
+                MissingMemberHandling = MissingMemberHandling.Ignore
             };
         }
 
@@ -39,7 +40,7 @@ namespace QandilW
 
             try
             {
-                var settings = _serializer.Deserialize<AppSettings>(File.ReadAllText(path));
+                var settings = JsonConvert.DeserializeObject<AppSettings>(File.ReadAllText(path), _jsonSettings);
                 if (settings == null)
                     return new AppSettings();
 
@@ -62,8 +63,7 @@ namespace QandilW
                     settings.RefreshIntervalMinutes != 30)
                     settings.RefreshIntervalMinutes = 5;
 
-                if (settings.SelectedCity == null ||
-                    !IsValidCity(settings.SelectedCity))
+                if (settings.SelectedCity == null || !IsValidCity(settings.SelectedCity))
                     settings.SelectedCity = CityPlace.Piranshahr();
 
                 settings.SavedCities = (settings.SavedCities ?? new List<CityPlace>())
@@ -89,13 +89,14 @@ namespace QandilW
 
         public void Save(AppSettings settings)
         {
+            if (settings == null)
+                throw new ArgumentNullException("settings");
+
             Directory.CreateDirectory(RootDirectory);
             var path = Path.Combine(RootDirectory, "settings.json");
             var temporary = path + ".tmp";
-            File.WriteAllText(temporary, _serializer.Serialize(settings));
-            if (File.Exists(path))
-                File.Delete(path);
-            File.Move(temporary, path);
+            File.WriteAllText(temporary, JsonConvert.SerializeObject(settings, _jsonSettings));
+            ReplaceFileAtomically(temporary, path);
         }
 
         public void SaveWeatherCache(CityPlace city, string forecastJson, int? airQuality)
@@ -110,7 +111,10 @@ namespace QandilW
                 AirQuality = airQuality,
                 SavedAtUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             };
-            File.WriteAllText(CacheFilePath(city), _serializer.Serialize(payload));
+            var path = CacheFilePath(city);
+            var temporary = path + ".tmp";
+            File.WriteAllText(temporary, JsonConvert.SerializeObject(payload, _jsonSettings));
+            ReplaceFileAtomically(temporary, path);
         }
 
         public WeatherCachePayload LoadWeatherCache(CityPlace city)
@@ -124,7 +128,7 @@ namespace QandilW
 
             try
             {
-                var payload = _serializer.Deserialize<WeatherCachePayload>(File.ReadAllText(path));
+                var payload = JsonConvert.DeserializeObject<WeatherCachePayload>(File.ReadAllText(path), _jsonSettings);
                 if (payload == null || string.IsNullOrWhiteSpace(payload.ForecastJson))
                     return null;
 
@@ -144,6 +148,32 @@ namespace QandilW
         {
             var key = city.CacheKey.Replace("-", "m").Replace(".", "_");
             return Path.Combine(RootDirectory, "weather_" + key + ".json");
+        }
+
+        private static void ReplaceFileAtomically(string temporary, string destination)
+        {
+            if (File.Exists(destination))
+            {
+                var backup = destination + ".bak";
+                try
+                {
+                    if (File.Exists(backup))
+                        File.Delete(backup);
+                    File.Replace(temporary, destination, backup, true);
+                    if (File.Exists(backup))
+                        File.Delete(backup);
+                    return;
+                }
+                catch
+                {
+                    if (File.Exists(backup) && !File.Exists(destination))
+                        File.Move(backup, destination);
+                }
+            }
+
+            if (File.Exists(destination))
+                File.Delete(destination);
+            File.Move(temporary, destination);
         }
 
         private static bool IsValidCity(CityPlace city)
