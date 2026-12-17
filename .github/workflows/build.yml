@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qandil-w-ci-\${{ github.ref }}
+  group: qandil-w-ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

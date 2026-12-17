@@ -111,6 +111,20 @@ namespace QandilW
                        Localization.Get("ar", "CannotRemoveLastCity") != "CannotRemoveLastCity",
                     "Last-city validation message is missing a translation.");
 
+                foreach (var language in new[] { "fa", "ckb", "en", "ar" })
+                {
+                    foreach (var key in new[] { "Weekly", "CityLimit", "Minute5", "Minute10", "Minute15", "Minute30" })
+                    {
+                        var value = Localization.Get(language, key);
+                        foreach (var character in value)
+                        {
+                            Assert(!(character >= '\u0660' && character <= '\u0669') &&
+                                   !(character >= '\u06F0' && character <= '\u06F9'),
+                                "Localized numeric text must use Latin digits: " + language + "/" + key);
+                        }
+                    }
+                }
+
                 File.WriteAllText(Path.Combine(root, "SMOKE_TEST_OK.txt"), "Qandil-W smoke tests passed.");
                 return 0;
             }

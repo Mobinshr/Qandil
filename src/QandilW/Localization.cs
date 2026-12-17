@@ -54,7 +54,7 @@ namespace QandilW
                     ["Source"]="منبع داده: Open-Meteo",
                     ["Author"]="ساخته شده توسط mobin",
                     ["LastUpdated"]="آخرین به‌روزرسانی",
-                    ["CityLimit"]="حداکثر ۱۲ شهر قابل ذخیره است",
+                    ["CityLimit"]="حداکثر 12 شهر قابل ذخیره است",
                     ["CityRemoved"]="شهر از فهرست حذف شد",
                     ["CannotRemoveLastCity"]="حداقل باید یک شهر در فهرست باقی بماند.",
                     ["SearchFailed"]="جست‌وجوی شهر انجام نشد؛ اتصال اینترنت را بررسی کن",
@@ -72,10 +72,10 @@ namespace QandilW
                     ["Inch"]="اینچ",
                     ["Hpa"]="هکتوپاسکال",
                     ["Inhg"]="اینچ جیوه",
-                    ["Minute5"]="۵ دقیقه",
-                    ["Minute10"]="۱۰ دقیقه",
-                    ["Minute15"]="۱۵ دقیقه",
-                    ["Minute30"]="۳۰ دقیقه"
+                    ["Minute5"]="5 دقیقه",
+                    ["Minute10"]="10 دقیقه",
+                    ["Minute15"]="15 دقیقه",
+                    ["Minute30"]="30 دقیقه"
                 },
                 ["en"] = new Dictionary<string, string>
                 {
@@ -230,7 +230,7 @@ namespace QandilW
                     ["Pressure"]="فشاری هەوا",
                     ["AirQuality"]="کوالێتی هەوا",
                     ["Hourly"]="پێشبینی کاتژمێری",
-                    ["Weekly"]="پێشبینی ٧ ڕۆژ",
+                    ["Weekly"]="پێشبینی 7 ڕۆژ",
                     ["Sunrise"]="هەڵاتنی خۆر",
                     ["Sunset"]="ئاوابوونی خۆر",
                     ["UV"]="پێوەری UV",
@@ -258,7 +258,7 @@ namespace QandilW
                     ["Source"]="سەرچاوەی زانیاری: Open-Meteo",
                     ["Author"]="دروستکراوە لەلایەن mobin",
                     ["LastUpdated"]="دوایین نوێکردنەوە",
-                    ["CityLimit"]="تا ١٢ شار دەتوانرێت پاشەکەوت بکرێت",
+                    ["CityLimit"]="تا 12 شار دەتوانرێت پاشەکەوت بکرێت",
                     ["CityRemoved"]="شارەکە سڕایەوە",
                     ["CannotRemoveLastCity"]="دەبێت لانیکەم یەک شار لە لیستەکەدا بمێنێتەوە.",
                     ["SearchFailed"]="گەڕانی شار سەرکەوتوو نەبوو؛ پەیوەندی ئینتەرنێت بپشکنە",
@@ -276,10 +276,10 @@ namespace QandilW
                     ["Inch"]="ئینچ",
                     ["Hpa"]="hPa",
                     ["Inhg"]="inHg",
-                    ["Minute5"]="٥ خولەک",
-                    ["Minute10"]="١٠ خولەک",
-                    ["Minute15"]="١٥ خولەک",
-                    ["Minute30"]="٣٠ خولەک"
+                    ["Minute5"]="5 خولەک",
+                    ["Minute10"]="10 خولەک",
+                    ["Minute15"]="15 خولەک",
+                    ["Minute30"]="30 خولەک"
                 }
             };
 
