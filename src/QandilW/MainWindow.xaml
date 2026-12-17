@@ -136,7 +136,6 @@
                                    FontSize="9"
                                    FontWeight="Bold"
                                    Foreground="#66CFC2"
-                                   LetterSpacing="1.2"/>
                     </StackPanel>
                 </StackPanel>
 
