@@ -449,10 +449,21 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock x:Name="SourceText"
-                           Text="منبع داده: Open-Meteo"
                            Foreground="{StaticResource TextMuted}"
                            FontSize="10"
-                           Margin="0,0,12,0"/>
+                           Margin="0,0,12,0">
+                    <Hyperlink NavigateUri="https://open-meteo.com/"
+                               RequestNavigate="SourceLink_RequestNavigate"
+                               Foreground="#7ED8CE">
+                        <Run Text="Open-Meteo"/>
+                    </Hyperlink>
+                    <Run Text=" · "/>
+                    <Hyperlink NavigateUri="https://atmosphere.copernicus.eu/"
+                               RequestNavigate="SourceLink_RequestNavigate"
+                               Foreground="#7ED8CE">
+                        <Run Text="CAMS ENSEMBLE"/>
+                    </Hyperlink>
+                </TextBlock>
                 <TextBlock x:Name="AuthorText"
                            Text="ساخته شده توسط mobin"
                            Foreground="#65D8CC"

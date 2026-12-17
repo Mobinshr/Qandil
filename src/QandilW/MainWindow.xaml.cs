@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -447,6 +448,20 @@ namespace QandilW
             SettingsPopup.IsOpen = true;
         }
 
+        private void SourceLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            }
+            catch
+            {
+                StatusText.Text = Localization.Get(_settings.Language, "SourceLinkFailed");
+            }
+
+            e.Handled = true;
+        }
+
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             MenuPopup.IsOpen = false;
@@ -562,7 +577,7 @@ namespace QandilW
 
             Title = Localization.Get(language, "WindowTitle");
             BrandText.Text = Localization.Get(language, "Brand");
-            SourceText.Text = Localization.Get(language, "Source");
+            SourceText.ToolTip = Localization.Get(language, "Source");
             AuthorText.Text = Localization.Get(language, "Author");
             SearchBox.ToolTip = Localization.Get(language, "SearchHint");
             SearchButton.Content = Localization.Get(language, "SearchButton");
