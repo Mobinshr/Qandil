@@ -532,7 +532,7 @@ namespace QandilW
             return FormatNumber(hPa, "0") + " hPa";
         }
 
-        private string WindUnitLabel()
+        private string WindUnitSuffix()
         {
             switch (_settings.WindUnit)
             {
