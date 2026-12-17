@@ -8,6 +8,10 @@
   #define OutputDir "..\artifacts\installer"
 #endif
 
+#ifndef IconFile
+  #define IconFile "..\src\QandilW\Assets\Qandil-W.ico"
+#endif
+
 #define AppName "Qandil-W"
 #define AppExeName "Qandil-W.exe"
 
@@ -25,7 +29,7 @@ PrivilegesRequired=lowest
 ArchitecturesInstallIn64BitMode=x64
 OutputDir={#OutputDir}
 OutputBaseFilename=Qandil-W-v{#AppVersion}-win-x64-Setup
-SetupIconFile={#SourceDir}\Assets\Qandil-W.ico
+SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExeName}
 WizardStyle=modern
 Compression=lzma2
