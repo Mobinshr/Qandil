@@ -678,8 +678,7 @@ namespace QandilW
         private static bool IsDaylightAtTime(WeatherSnapshot snapshot, string localTime)
         {
             DateTime hourTime;
-            if (!DateTime.TryParseExact(localTime ?? "", "yyyy-MM-dd'T'HH:mm",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out hourTime))
+            if (!TryParseCityLocalDateTime(localTime, out hourTime))
                 return snapshot.IsDay;
 
             var dateKey = hourTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -689,27 +688,39 @@ namespace QandilW
 
             DateTime sunrise;
             DateTime sunset;
-            if (!DateTime.TryParseExact(forecastDay.Sunrise ?? "", "yyyy-MM-dd'T'HH:mm",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out sunrise) ||
-                !DateTime.TryParseExact(forecastDay.Sunset ?? "", "yyyy-MM-dd'T'HH:mm",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out sunset))
+            if (!TryParseCityLocalDateTime(forecastDay.Sunrise, out sunrise) ||
+                !TryParseCityLocalDateTime(forecastDay.Sunset, out sunset))
                 return snapshot.IsDay;
 
             return hourTime >= sunrise && hourTime < sunset;
         }
 
+        internal static bool TryParseCityLocalDateTime(string value, out DateTime localDateTime)
+        {
+            localDateTime = DateTime.MinValue;
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            var localPart = value.Trim();
+            if (localPart.Length < 16)
+                return false;
+
+            // Open-Meteo returns local ISO-8601 timestamps with a fixed UTC offset.
+            // Keep the local wall-clock portion; do not convert it to the PC's timezone.
+            localPart = localPart.Substring(0, 16);
+            return DateTime.TryParseExact(
+                localPart,
+                "yyyy-MM-dd'T'HH:mm",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out localDateTime);
+        }
+
         private static string FormatCityDate(string cityLocalTime, string language)
         {
             DateTime cityDate;
-            if (!DateTime.TryParseExact(
-                    cityLocalTime ?? "",
-                    "yyyy-MM-dd'T'HH:mm",
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.None,
-                    out cityDate))
-            {
+            if (!TryParseCityLocalDateTime(cityLocalTime, out cityDate))
                 cityDate = DateTime.Now;
-            }
 
             var formatted = cityDate.ToString("dddd, dd MMMM yyyy", Localization.Culture(language));
             var characters = formatted.ToCharArray();

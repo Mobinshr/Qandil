@@ -106,6 +106,16 @@ namespace QandilW
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                     Assert(Localization.Culture(language) != null,
                         "A configured language culture is not available on this Windows system: " + language);
+
+                DateTime parsedLocalTime;
+                Assert(MainWindow.TryParseCityLocalDateTime("2026-12-17T10:00+03:30", out parsedLocalTime) &&
+                       parsedLocalTime.Hour == 10 && parsedLocalTime.Minute == 0,
+                    "ISO-8601 city time with a UTC offset must preserve the city's local wall-clock time.");
+                Assert(MainWindow.TryParseCityLocalDateTime("2026-12-17T10:00", out parsedLocalTime) &&
+                       parsedLocalTime.Hour == 10,
+                    "ISO-8601 city time without an offset must remain supported.");
+                Assert(!MainWindow.TryParseCityLocalDateTime("not-a-timestamp", out parsedLocalTime),
+                    "Invalid city timestamps must be rejected.");
                 Assert(Localization.Get("fa", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
                        Localization.Get("ckb", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
                        Localization.Get("ar", "CannotRemoveLastCity") != "CannotRemoveLastCity",
