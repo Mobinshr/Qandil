@@ -176,6 +176,15 @@ jobs:
           }
           Write-Host 'No preview or draft release configuration was found.'
 
+      - name: Upload Windows installer for manual testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup
+          path: artifacts/installer/Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
       - name: Publish official stable GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
