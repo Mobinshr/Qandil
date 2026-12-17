@@ -135,7 +135,7 @@
                         <TextBlock Text="QANDIL-W"
                                    FontSize="9"
                                    FontWeight="Bold"
-                                   Foreground="#66CFC2"
+                                   Foreground="#66CFC2"/>
                     </StackPanel>
                 </StackPanel>
 
