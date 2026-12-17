@@ -105,13 +105,24 @@ iscc "/DAppVersion=$version" /DSourceDir="src\QandilW\bin\x64\Release" /DOutputD
 
 - هیچ نسخهٔ عمومی Alpha، Beta، Preview یا آزمایشی منتشر نمی‌شود.
 - اولین نسخهٔ قابل دریافت، نسخهٔ پایدار و رسمی 1.0.0 خواهد بود.
-- Release فقط پس از موفقیت آزمون‌ها و تأیید نصب و اجرای واقعی روی ویندوز منتشر می‌شود.
+- Release فقط پس از موفقیت آزمون‌ها و تأیید نصب و اجرای واقعی روی Windows 10 و Windows 11 منتشر می‌شود.
+- پس از تأیید دستی، فقط تگ هم‌نام با فایل VERSION (برای نمونه v1.0.0) را Push کن؛ گردش‌کار آن را بررسی و Release پایدار را همراه با فایل Setup.exe منتشر می‌کند.
+- تگ باید دقیقاً با VERSION منطبق باشد؛ تگ ناسازگار منتشر نخواهد شد.
+- Releaseها همیشه پایدار و عمومی هستند؛ گردش‌کار هیچ Draft، Alpha، Beta یا Preview ایجاد نمی‌کند.
 - نسخه‌بندی ویندوز مستقل از شماره‌گذاری نسخهٔ اندروید است.
 - فقط چهار Release پایدار و رسمی آخر نگهداری می‌شوند.
 - پس از انتشار نسخهٔ پنجم، گردش‌کار خودکار قدیمی‌ترین Release پایدار و تگ آن را حذف می‌کند.
 - Releaseهای پیش‌نویس و آزمایشی در این پروژه استفاده نمی‌شوند.
 
-قانون نگهداری Releaseها در فایل [.github/workflows/keep-latest-releases.yml](.github/workflows/keep-latest-releases.yml) قرار دارد.
+قانون نگهداری Releaseها در فایل [.github/workflows/keep-latest-releases.yml](.github/workflows/keep-latest-releases.yml) قرار دارد. گردش‌کار ساخت و انتشار رسمی نیز در [.github/workflows/build.yml](.github/workflows/build.yml) است.
+
+نمونهٔ انتشار پس از تأیید دستی نصب و اجرا:
+
+~~~powershell
+$version = (Get-Content VERSION -Raw).Trim()
+git tag "v$version"
+git push origin "v$version"
+~~~
 
 ## ارتباط با نسخهٔ اندروید
 

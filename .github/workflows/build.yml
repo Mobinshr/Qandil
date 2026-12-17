@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - feature/**
+    tags:
+      - "v*"
     paths-ignore:
       - README.md
       - CHANGELOG.md
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: qandil-w-ci-${{ github.ref }}
@@ -32,6 +34,9 @@ jobs:
           $version = (Get-Content 'VERSION' -Raw).Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') {
             throw "VERSION must contain a semantic version such as 1.0.0; found '$version'."
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Release tag $env:GITHUB_REF_NAME must match VERSION v$version."
           }
           $assemblyVersion = "$version.0"
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -160,6 +165,22 @@ jobs:
           Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait
           if (Test-Path $installDir) { throw 'Qandil-W was not removed cleanly by its uninstaller.' }
           Write-Host 'The packaged installer, installed app and uninstaller all passed.'
+
+      - name: Publish official stable GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $expectedTag = "v$env:APP_VERSION"
+          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "Refusing to publish unexpected tag $env:GITHUB_REF_NAME; expected $expectedTag."
+          }
+          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setupPath = Join-Path 'artifacts/installer' $setupName
+          if (!(Test-Path $setupPath)) { throw "The official Setup asset was not found: $setupPath" }
+          gh release create $expectedTag $setupPath --repo $env:GITHUB_REPOSITORY --title "Qandil-W $env:APP_VERSION" --generate-notes --verify-tag
+          if ($LASTEXITCODE -ne 0) { throw "Creating the stable GitHub Release failed with exit code $LASTEXITCODE." }
 
       - name: Verify the project has no preview release workflow
         shell: pwsh
