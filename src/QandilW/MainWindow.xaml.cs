@@ -162,7 +162,7 @@ namespace QandilW
                                        " · " + snapshot.FetchedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
                 SaveCurrentSettings();
             }
-            catch (Exception ex)
+            catch
             {
                 if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey ||
                     _settings.TemperatureUnit != requestedTemperatureUnit ||
