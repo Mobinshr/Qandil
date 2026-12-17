@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Web.Script.Serialization;
 
 namespace QandilW
 {
