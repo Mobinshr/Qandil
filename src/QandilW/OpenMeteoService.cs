@@ -60,8 +60,12 @@ namespace QandilW
 
             try
             {
-                var forecastJson = await Client.GetStringAsync(url).ConfigureAwait(false);
-                var airQuality = await FetchAirQualityAsync(latitude, longitude).ConfigureAwait(false);
+                var forecastTask = Client.GetStringAsync(url);
+                var airQualityTask = FetchAirQualityAsync(latitude, longitude);
+                await Task.WhenAll(forecastTask, airQualityTask).ConfigureAwait(false);
+
+                var forecastJson = await forecastTask.ConfigureAwait(false);
+                var airQuality = await airQualityTask.ConfigureAwait(false);
                 var snapshot = ParseForecastJson(forecastJson, city, airQuality);
                 try
                 {

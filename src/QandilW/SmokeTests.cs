@@ -76,6 +76,10 @@ namespace QandilW
                        Localization.Get("ar", "Day") == "نهار" &&
                        Localization.Get("en", "Night") == "Night",
                     "Day/night localization failed.");
+
+                foreach (var language in new[] { "fa", "ckb", "en", "ar" })
+                    Assert(Localization.Culture(language) != null,
+                        "A configured language culture is not available on this Windows system: " + language);
                 Assert(Localization.Get("fa", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
                        Localization.Get("ckb", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
                        Localization.Get("ar", "CannotRemoveLastCity") != "CannotRemoveLastCity",
