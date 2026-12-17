@@ -174,8 +174,9 @@ namespace QandilW
                                        " · " + snapshot.FetchedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
                 SaveCurrentSettings();
             }
-            catch
+            catch (Exception weatherError)
             {
+                DiagnosticLogger.Warning("The weather refresh failed.", weatherError);
                 if (_activeCity == null || _activeCity.CacheKey != requestedCity.CacheKey ||
                     _settings.TemperatureUnit != requestedTemperatureUnit ||
                     _settings.WindUnit != requestedWindUnit ||
@@ -393,8 +394,9 @@ namespace QandilW
                 if (_searchResults.Count == 0)
                     StatusText.Text = Localization.Get(_settings.Language, "NoResults");
             }
-            catch
+            catch (Exception searchError)
             {
+                DiagnosticLogger.Warning("City search failed.", searchError);
                 if (!_closing && SearchBox.Text.Trim() == query)
                 {
                     StatusText.Text = Localization.Get(_settings.Language, "SearchFailed");
@@ -559,8 +561,9 @@ namespace QandilW
                         MessageBoxImage.Information);
                 }
             }
-            catch
+            catch (Exception updateError)
             {
+                DiagnosticLogger.Warning("Automatic/manual update check failed.", updateError);
                 if (showInformation)
                 {
                     MessageBox.Show(this,
@@ -808,8 +811,9 @@ namespace QandilW
             {
                 _settingsStore.Save(_settings);
             }
-            catch
+            catch (Exception settingsError)
             {
+                DiagnosticLogger.Error("Could not save application settings.", settingsError);
                 // A failed preference write must not interrupt weather updates.
             }
         }
