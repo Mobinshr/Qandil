@@ -610,7 +610,23 @@ namespace QandilW
             PressureUnitCombo.Items[1] = LocalizedComboItem("inhg", Localization.Get(language, "Inhg"));
 
             if (_weather != null && applyCurrentWeather)
+            {
                 ApplyWeather(_weather);
+                StatusText.Text = Localization.Get(language, _weather.IsCached ? "Cached" : "Ready");
+                StatusDot.Fill = new SolidColorBrush(_weather.IsCached
+                    ? Color.FromRgb(246, 190, 83)
+                    : Color.FromRgb(32, 198, 180));
+                LastUpdatedText.Text = Localization.Get(language, "LastUpdated") +
+                                       " · " + _weather.FetchedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
+            }
+            else if (_isLoading)
+            {
+                StatusText.Text = Localization.Get(language, "Loading");
+            }
+            else if (_weather == null && applyCurrentWeather)
+            {
+                StatusText.Text = Localization.Get(language, "NoData");
+            }
         }
 
         private static ComboBoxItem LocalizedComboItem(string tag, string content)
