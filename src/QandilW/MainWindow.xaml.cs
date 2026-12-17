@@ -515,9 +515,10 @@ namespace QandilW
             SettingsPopup.IsOpen = false;
 
             if (unitsChanged)
+            {
                 ClearWeatherDisplay(_activeCity);
-
-            RequestWeatherReload();
+                RequestWeatherReload();
+            }
         }
 
         private void PopulateSettingsControls()
@@ -558,6 +559,8 @@ namespace QandilW
 
             Title = Localization.Get(language, "WindowTitle");
             BrandText.Text = Localization.Get(language, "Brand");
+            SourceText.Text = Localization.Get(language, "Source");
+            AuthorText.Text = Localization.Get(language, "Author");
             SearchBox.ToolTip = Localization.Get(language, "SearchHint");
             SearchButton.Content = Localization.Get(language, "SearchButton");
             RefreshButton.ToolTip = Localization.Get(language, "Refresh");

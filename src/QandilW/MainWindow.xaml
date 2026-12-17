@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Qandil-W"
         Width="1100" Height="700"
-        MinWidth="820" MinHeight="560"
+        MinWidth="820" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBackground}"
         Foreground="{StaticResource TextPrimary}"

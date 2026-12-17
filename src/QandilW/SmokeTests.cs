@@ -66,7 +66,20 @@ namespace QandilW
                 Assert(Localization.Condition(95, true).Icon == "⛈️", "Thunderstorm icon mapping failed.");
                 Assert(!string.IsNullOrWhiteSpace(Localization.Condition(65, true).GetDescription("ckb")), "Sorani weather translation is missing.");
                 Assert(Localization.Get("en", "Weekly") == "7-day forecast", "English localization failed.");
-                Assert(Localization.IsRightToLeft("fa") && !Localization.IsRightToLeft("en"), "Layout direction mapping failed.");
+                Assert(Localization.IsRightToLeft("fa") &&
+                       Localization.IsRightToLeft("ckb") &&
+                       Localization.IsRightToLeft("ar") &&
+                       !Localization.IsRightToLeft("en"),
+                    "Layout direction mapping failed.");
+                Assert(Localization.Get("fa", "Day") == "روز" &&
+                       Localization.Get("ckb", "Night") == "شەو" &&
+                       Localization.Get("ar", "Day") == "نهار" &&
+                       Localization.Get("en", "Night") == "Night",
+                    "Day/night localization failed.");
+                Assert(Localization.Get("fa", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
+                       Localization.Get("ckb", "CannotRemoveLastCity") != "CannotRemoveLastCity" &&
+                       Localization.Get("ar", "CannotRemoveLastCity") != "CannotRemoveLastCity",
+                    "Last-city validation message is missing a translation.");
 
                 File.WriteAllText(Path.Combine(root, "SMOKE_TEST_OK.txt"), "Qandil-W smoke tests passed.");
                 return 0;
