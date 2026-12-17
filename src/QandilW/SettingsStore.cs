@@ -77,7 +77,11 @@ namespace QandilW
                     .ToList();
 
                 if (!settings.SavedCities.Any(c => c.CacheKey == settings.SelectedCity.CacheKey))
+                {
+                    if (settings.SavedCities.Count >= 12)
+                        settings.SavedCities.RemoveAt(settings.SavedCities.Count - 1);
                     settings.SavedCities.Insert(0, settings.SelectedCity);
+                }
 
                 if (settings.SavedCities.Count == 0)
                     settings.SavedCities.Add(CityPlace.Piranshahr());

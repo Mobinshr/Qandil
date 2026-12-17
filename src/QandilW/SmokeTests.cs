@@ -37,6 +37,32 @@ namespace QandilW
                 Assert(loaded.SavedCities.Count == 2, "Saved cities must survive settings serialization.");
                 Assert(loaded.SelectedCity.Name == "پیرانشهر", "Selected city must survive settings serialization.");
 
+                var maximumCitiesSettings = new AppSettings();
+                maximumCitiesSettings.SavedCities.Clear();
+                for (var i = 0; i < 12; i++)
+                {
+                    maximumCitiesSettings.SavedCities.Add(new CityPlace
+                    {
+                        Name = "City " + i,
+                        Country = "Test",
+                        Latitude = 10 + i,
+                        Longitude = 30 + i
+                    });
+                }
+                maximumCitiesSettings.SelectedCity = new CityPlace
+                {
+                    Name = "Selected city outside saved list",
+                    Country = "Test",
+                    Latitude = 36.6959,
+                    Longitude = 45.1413
+                };
+                store.Save(maximumCitiesSettings);
+                var cappedCities = store.Load();
+                Assert(cappedCities.SavedCities.Count == 12,
+                    "Loading settings must never exceed the 12-city limit.");
+                Assert(cappedCities.SavedCities[0].CacheKey == cappedCities.SelectedCity.CacheKey,
+                    "The selected city must be preserved when the saved-city list is capped.");
+
                 var forecastJson = BuildForecastFixture();
                 var parsed = OpenMeteoService.ParseForecastJson(forecastJson, CityPlace.Piranshahr(), 42);
                 Assert(Math.Abs(parsed.Temperature - 18.5) < 0.001, "Current temperature parsing failed.");
