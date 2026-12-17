@@ -179,9 +179,11 @@ namespace QandilW
                 File.Move(partial, output);
                 return output;
             }
-            catch
+            catch (Exception downloadError)
             {
-                try { if (File.Exists(partial)) File.Delete(partial); } catch { }
+                DiagnosticLogger.Warning("The update installer download did not complete.", downloadError);
+                try { if (File.Exists(partial)) File.Delete(partial); }
+                catch (Exception cleanupError) { DiagnosticLogger.Warning("Could not remove a partial update download.", cleanupError); }
                 throw;
             }
         }
