@@ -503,7 +503,7 @@
                     BorderThickness="1"
                     CornerRadius="14"
                     Padding="9"
-                    Width="210">
+                    Width="245">
                 <StackPanel>
                     <Button x:Name="ManageCitiesButton"
                             Content="مدیریت شهرها"
@@ -511,6 +511,18 @@
                             HorizontalContentAlignment="Right"
                             Margin="0,0,0,6"
                             Click="ManageCitiesButton_Click"/>
+                    <Button x:Name="DesktopWidgetButton"
+                            Content="نمایش ویجت دسکتاپ"
+                            Style="{StaticResource FlatButton}"
+                            HorizontalContentAlignment="Right"
+                            Margin="0,0,0,6"
+                            Click="DesktopWidgetButton_Click"/>
+                    <Button x:Name="UpdatesButton"
+                            Content="بررسی به‌روزرسانی"
+                            Style="{StaticResource FlatButton}"
+                            HorizontalContentAlignment="Right"
+                            Margin="0,0,0,6"
+                            Click="UpdatesButton_Click"/>
                     <Button x:Name="SettingsButton"
                             Content="تنظیمات"
                             Style="{StaticResource FlatButton}"

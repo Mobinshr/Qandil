@@ -75,6 +75,7 @@ namespace QandilW
         public string PrecipitationUnit { get; set; }
         public string PressureUnit { get; set; }
         public int RefreshIntervalMinutes { get; set; }
+        public bool DesktopWidgetEnabled { get; set; }
         public CityPlace SelectedCity { get; set; }
         public List<CityPlace> SavedCities { get; set; }
 

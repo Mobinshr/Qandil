@@ -18,6 +18,7 @@ namespace QandilW
     {
         private readonly SettingsStore _settingsStore;
         private readonly OpenMeteoService _weatherService;
+        private readonly UpdateService _updateService;
         private readonly AppSettings _settings;
         private readonly ObservableCollection<CityPlace> _savedCities;
         private readonly ObservableCollection<CityPlace> _searchResults;
@@ -35,7 +36,9 @@ namespace QandilW
         private bool _isLoading;
         private bool _reloadWeatherAfterCurrent;
         private bool _isSearching;
+        private bool _updateCheckInProgress;
         private bool _closing;
+        private DesktopWidgetWindow _desktopWidget;
 
         public MainWindow()
         {
@@ -50,6 +53,7 @@ namespace QandilW
 
             _settingsStore = new SettingsStore();
             _weatherService = new OpenMeteoService(_settingsStore);
+            _updateService = new UpdateService();
             _settings = _settingsStore.Load();
 
             _savedCities = new ObservableCollection<CityPlace>(_settings.SavedCities ?? new System.Collections.Generic.List<CityPlace>());
@@ -94,6 +98,11 @@ namespace QandilW
         {
             await LoadWeatherAsync(false);
             _refreshTimer.Start();
+
+            if (_settings.DesktopWidgetEnabled)
+                ShowDesktopWidget(false);
+
+            await CheckForUpdatesAsync(false);
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
@@ -101,6 +110,8 @@ namespace QandilW
             _closing = true;
             _refreshTimer.Stop();
             _searchTimer.Stop();
+            if (_desktopWidget != null)
+                _desktopWidget.Close();
             SaveCurrentSettings();
         }
 
@@ -231,6 +242,7 @@ namespace QandilW
             LastUpdatedText.Text = "";
             _hourlyItems.Clear();
             _dailyItems.Clear();
+            UpdateDesktopWidget(null);
         }
 
         private void ApplyWeather(WeatherSnapshot snapshot)
@@ -304,6 +316,8 @@ namespace QandilW
                     Condition = dayCondition.GetDescription(language)
                 });
             }
+
+            UpdateDesktopWidget(snapshot);
         }
 
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
@@ -432,6 +446,134 @@ namespace QandilW
         private void MenuButton_Click(object sender, RoutedEventArgs e)
         {
             MenuPopup.IsOpen = !MenuPopup.IsOpen;
+        }
+
+        private void DesktopWidgetButton_Click(object sender, RoutedEventArgs e)
+        {
+            MenuPopup.IsOpen = false;
+            if (_desktopWidget != null && _desktopWidget.IsVisible)
+                DisableDesktopWidget();
+            else
+                ShowDesktopWidget(true);
+        }
+
+        private void ShowDesktopWidget(bool savePreference)
+        {
+            if (_desktopWidget == null)
+            {
+                _desktopWidget = new DesktopWidgetWindow(this);
+                _desktopWidget.Closed += DesktopWidget_Closed;
+            }
+
+            _desktopWidget.UpdateWeather(_weather, _settings.Language, _settings.TemperatureUnit, _settings.WindUnit);
+            if (!_desktopWidget.IsVisible)
+                _desktopWidget.Show();
+            _desktopWidget.Activate();
+
+            if (savePreference)
+            {
+                _settings.DesktopWidgetEnabled = true;
+                SaveCurrentSettings();
+            }
+            UpdateDesktopWidgetButtonText();
+        }
+
+        internal void DisableDesktopWidget()
+        {
+            _settings.DesktopWidgetEnabled = false;
+            SaveCurrentSettings();
+            if (_desktopWidget != null)
+                _desktopWidget.Close();
+            UpdateDesktopWidgetButtonText();
+        }
+
+        private void DesktopWidget_Closed(object sender, EventArgs e)
+        {
+            if (ReferenceEquals(sender, _desktopWidget))
+                _desktopWidget = null;
+            UpdateDesktopWidgetButtonText();
+        }
+
+        private void UpdateDesktopWidget(WeatherSnapshot snapshot)
+        {
+            if (_desktopWidget != null && _desktopWidget.IsVisible)
+                _desktopWidget.UpdateWeather(snapshot, _settings.Language, _settings.TemperatureUnit, _settings.WindUnit);
+        }
+
+        private void UpdateDesktopWidgetButtonText()
+        {
+            if (DesktopWidgetButton == null)
+                return;
+            var key = _desktopWidget != null && _desktopWidget.IsVisible ? "HideWidget" : "ShowWidget";
+            DesktopWidgetButton.Content = Localization.Get(_settings.Language, key);
+        }
+
+        internal void RefreshWeatherFromWidget()
+        {
+            if (!_closing)
+                _ = LoadWeatherAsync(true);
+        }
+
+        internal void ActivateMainWindowFromWidget()
+        {
+            if (_closing)
+                return;
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Show();
+            Activate();
+        }
+
+        private async void UpdatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            MenuPopup.IsOpen = false;
+            await CheckForUpdatesAsync(true);
+        }
+
+        private async Task CheckForUpdatesAsync(bool showInformation)
+        {
+            if (_updateCheckInProgress || _closing)
+                return;
+
+            _updateCheckInProgress = true;
+            try
+            {
+                var currentVersion = UpdateService.GetCurrentVersion();
+                var result = await _updateService.CheckLatestReleaseAsync(currentVersion);
+
+                if (result.Status == UpdateCheckStatus.UpdateAvailable)
+                {
+                    var dialog = new UpdateWindow(result.Release, currentVersion, _settings.Language);
+                    dialog.Owner = this;
+                    dialog.ShowDialog();
+                }
+                else if (showInformation)
+                {
+                    var key = result.Status == UpdateCheckStatus.NoOfficialRelease
+                        ? "NoOfficialRelease"
+                        : "NoUpdates";
+                    MessageBox.Show(this,
+                        Localization.Get(_settings.Language, key),
+                        Localization.Get(_settings.Language, "UpdateDialogTitle"),
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+            }
+            catch
+            {
+                if (showInformation)
+                {
+                    MessageBox.Show(this,
+                        Localization.Get(_settings.Language, "UpdateCheckFailed"),
+                        Localization.Get(_settings.Language, "UpdateDialogTitle"),
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
+            }
+            finally
+            {
+                _updateCheckInProgress = false;
+            }
         }
 
         private void ManageCitiesButton_Click(object sender, RoutedEventArgs e)
@@ -585,6 +727,10 @@ namespace QandilW
             MenuButton.ToolTip = Localization.Get(language, "Settings");
 
             ManageCitiesButton.Content = Localization.Get(language, "ManageCities");
+            UpdatesButton.Content = Localization.Get(language, "CheckUpdates");
+            UpdateDesktopWidgetButtonText();
+            if (_desktopWidget != null)
+                _desktopWidget.UpdateWeather(_weather, language, _settings.TemperatureUnit, _settings.WindUnit);
             SettingsButton.Content = Localization.Get(language, "Settings");
             AboutButton.Content = Localization.Get(language, "About");
             SettingsTitle.Text = Localization.Get(language, "Settings");

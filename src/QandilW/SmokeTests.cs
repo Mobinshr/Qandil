@@ -20,6 +20,7 @@ namespace QandilW
                     TemperatureUnit = "c",
                     WindUnit = "kmh",
                     RefreshIntervalMinutes = 10,
+                    DesktopWidgetEnabled = true,
                     SelectedCity = CityPlace.Piranshahr()
                 };
                 settings.SavedCities.Add(new CityPlace
@@ -36,6 +37,7 @@ namespace QandilW
                 Assert(loaded.Language == "fa", "Persian must be the default language.");
                 Assert(loaded.SavedCities.Count == 2, "Saved cities must survive settings serialization.");
                 Assert(loaded.SelectedCity.Name == "پیرانشهر", "Selected city must survive settings serialization.");
+                Assert(loaded.DesktopWidgetEnabled, "Desktop widget preference must survive settings serialization.");
 
                 var maximumCitiesSettings = new AppSettings();
                 maximumCitiesSettings.SavedCities.Clear();
@@ -102,6 +104,21 @@ namespace QandilW
                        Localization.Get("ar", "Day") == "نهار" &&
                        Localization.Get("en", "Night") == "Night",
                     "Day/night localization failed.");
+
+                var updateJson = "{\"tag_name\":\"v1.0.1\",\"name\":\"Qandil-W 1.0.1\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil-W/releases/tag/v1.0.1\",\"body\":\"Bug fixes\",\"assets\":[{\"name\":\"Qandil-W-v1.0.1-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil-W/releases/download/v1.0.1/Qandil-W-v1.0.1-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
+                var updateResult = UpdateService.ParseLatestReleaseJson(updateJson, new Version(1, 0, 0));
+                Assert(updateResult.Status == UpdateCheckStatus.UpdateAvailable &&
+                       updateResult.Release.Version == new Version(1, 0, 1),
+                    "A newer official release must be detected.");
+                Assert(updateResult.Release.AssetName == "Qandil-W-v1.0.1-win-x64-Setup.exe",
+                    "The updater must select the exact Windows Setup asset.");
+                Assert(UpdateService.ParseLatestReleaseJson(updateJson, new Version(1, 0, 1)).Status ==
+                       UpdateCheckStatus.UpToDate,
+                    "The updater must not offer the installed version again.");
+                var prereleaseJson = updateJson.Replace("\"prerelease\":false", "\"prerelease\":true");
+                Assert(UpdateService.ParseLatestReleaseJson(prereleaseJson, new Version(1, 0, 0)).Status ==
+                       UpdateCheckStatus.NoOfficialRelease,
+                    "The updater must reject prerelease builds.");
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                     Assert(Localization.Culture(language) != null,
