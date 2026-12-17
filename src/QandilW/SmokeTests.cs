@@ -120,6 +120,15 @@ namespace QandilW
                        UpdateCheckStatus.NoOfficialRelease,
                     "The updater must reject prerelease builds.");
 
+                var untrustedAssetJson = updateJson.Replace(
+                    "https://github.com/Mobinshr/Qandil-W/releases/download/",
+                    "https://updates.example.invalid/");
+                var rejectedUntrustedAsset = false;
+                try { UpdateService.ParseLatestReleaseJson(untrustedAssetJson, new Version(1, 0, 0)); }
+                catch (InvalidDataException) { rejectedUntrustedAsset = true; }
+                Assert(rejectedUntrustedAsset,
+                    "The updater must reject asset URLs outside the official GitHub repository.");
+
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                     Assert(Localization.Culture(language) != null,
                         "A configured language culture is not available on this Windows system: " + language);

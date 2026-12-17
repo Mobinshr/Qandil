@@ -16,7 +16,7 @@ namespace QandilW
         private string _installerPath;
         private bool _isDownloading;
 
-        public UpdateWindow(UpdateReleaseInfo release, Version currentVersion, string language)
+        internal UpdateWindow(UpdateReleaseInfo release, Version currentVersion, string language)
         {
             if (release == null) throw new ArgumentNullException("release");
             InitializeComponent();

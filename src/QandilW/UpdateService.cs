@@ -201,7 +201,8 @@ namespace QandilW
                 "$log = " + PowerShellLiteral(logPath) + "\r\n" +
                 "Start-Sleep -Seconds 3\r\n" +
                 "try {\r\n" +
-                "  $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS',('/LOG=' + $log)) -Wait -PassThru\r\n" +
+                "  $logArg = '/LOG=\"' + $log + '\"'\r\n" +
+                "  $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS',$logArg) -Wait -PassThru\r\n" +
                 "  if ($setup.ExitCode -ne 0) { throw ('Setup exited with code ' + $setup.ExitCode) }\r\n" +
                 "  Start-Sleep -Seconds 1\r\n" +
                 "  if (Test-Path -LiteralPath $application) { Start-Process -FilePath $application }\r\n" +
