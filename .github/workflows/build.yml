@@ -120,6 +120,22 @@ jobs:
           $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru -Wait
           if ($smoke.ExitCode -ne 0) { throw "Installed Qandil-W smoke test failed with exit code $($smoke.ExitCode)." }
 
+          $gui = Start-Process -FilePath $exe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(15)
+            do {
+              Start-Sleep -Seconds 1
+              $gui.Refresh()
+              if ($gui.HasExited) { throw "Installed Qandil-W exited during GUI startup with code $($gui.ExitCode)." }
+            } while ($gui.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+            if ($gui.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Qandil-W did not create its main desktop window.' }
+            Write-Host "Qandil-W desktop window opened: $($gui.MainWindowTitle)"
+          }
+          finally {
+            $gui.Refresh()
+            if (!$gui.HasExited) { Stop-Process -Id $gui.Id -Force }
+          }
+
           $uninstaller = Get-ChildItem $installDir -Filter 'unins*.exe' | Select-Object -First 1
           if ($null -eq $uninstaller) { throw 'The uninstaller was not installed.' }
           Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait
