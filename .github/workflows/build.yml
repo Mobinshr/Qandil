@@ -166,6 +166,16 @@ jobs:
           if (Test-Path $installDir) { throw 'Qandil-W was not removed cleanly by its uninstaller.' }
           Write-Host 'The packaged installer, installed app and uninstaller all passed.'
 
+      - name: Verify the project has no preview release workflow
+        shell: pwsh
+        run: |
+          $releaseFiles = Get-ChildItem '.github/workflows' -File -ErrorAction SilentlyContinue |
+            Where-Object { (Get-Content $_.FullName -Raw) -match 'prerelease:\s*true|draft:\s*true' }
+          if ($releaseFiles) {
+            throw 'Preview or draft release configuration is not allowed in Qandil-W.'
+          }
+          Write-Host 'No preview or draft release configuration was found.'
+
       - name: Publish official stable GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -182,12 +192,3 @@ jobs:
           gh release create $expectedTag $setupPath --repo $env:GITHUB_REPOSITORY --title "Qandil-W $env:APP_VERSION" --generate-notes --verify-tag
           if ($LASTEXITCODE -ne 0) { throw "Creating the stable GitHub Release failed with exit code $LASTEXITCODE." }
 
-      - name: Verify the project has no preview release workflow
-        shell: pwsh
-        run: |
-          $releaseFiles = Get-ChildItem '.github/workflows' -File -ErrorAction SilentlyContinue |
-            Where-Object { (Get-Content $_.FullName -Raw) -match 'prerelease:\s*true|draft:\s*true' }
-          if ($releaseFiles) {
-            throw 'Preview or draft release configuration is not allowed in Qandil-W.'
-          }
-          Write-Host 'No preview or draft release configuration was found.'
