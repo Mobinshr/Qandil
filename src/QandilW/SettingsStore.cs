@@ -88,8 +88,9 @@ namespace QandilW
 
                 return settings;
             }
-            catch
+            catch (Exception ex)
             {
+                DiagnosticLogger.Warning("Could not read settings.json; defaults will be used.", ex);
                 return new AppSettings();
             }
         }
@@ -153,8 +154,9 @@ namespace QandilW
 
                 return payload;
             }
-            catch
+            catch (Exception ex)
             {
+                DiagnosticLogger.Warning("Could not read the weather cache.", ex);
                 return null;
             }
         }
@@ -198,8 +200,9 @@ namespace QandilW
                         File.Delete(backup);
                     return;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    DiagnosticLogger.Warning("Atomic settings/cache replacement failed; attempting fallback.", ex);
                     if (File.Exists(backup) && !File.Exists(destination))
                         File.Move(backup, destination);
                 }

@@ -65,6 +65,13 @@ namespace QandilW
                 Assert(cappedCities.SavedCities[0].CacheKey == cappedCities.SelectedCity.CacheKey,
                     "The selected city must be preserved when the saved-city list is capped.");
 
+                var corruptRoot = Path.Combine(root, "corrupt-settings");
+                Directory.CreateDirectory(corruptRoot);
+                File.WriteAllText(Path.Combine(corruptRoot, "settings.json"), "{ this is not valid JSON ");
+                var recoveredSettings = new SettingsStore(corruptRoot).Load();
+                Assert(recoveredSettings != null && recoveredSettings.Language == "fa",
+                    "Corrupt settings must safely fall back to Persian defaults.");
+
                 var forecastJson = BuildForecastFixture();
                 var parsed = OpenMeteoService.ParseForecastJson(forecastJson, CityPlace.Piranshahr(), 42);
                 Assert(Math.Abs(parsed.Temperature - 18.5) < 0.001, "Current temperature parsing failed.");
