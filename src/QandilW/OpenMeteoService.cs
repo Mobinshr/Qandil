@@ -73,14 +73,16 @@ namespace QandilW
                 {
                     _store.SaveWeatherCache(city, forecastJson, airQuality, cacheSettings);
                 }
-                catch
+                catch (Exception cacheError)
                 {
+                    DiagnosticLogger.Warning("Could not save the latest weather cache.", cacheError);
                     // A cache write failure must not discard a valid live forecast.
                 }
                 return snapshot;
             }
             catch (Exception networkError)
             {
+                DiagnosticLogger.Warning("Weather request failed; trying the saved cache.", networkError);
                 var cached = _store.LoadWeatherCache(city, cacheSettings);
                 if (cached != null)
                 {
