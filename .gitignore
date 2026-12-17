@@ -1,0 +1,15 @@
+# Visual Studio / MSBuild
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Generated icon and installer output
+src/QandilW/Assets/Qandil-W.ico
+artifacts/
+Output/
+
+# Logs and local data
+*.log
+*.tmp
