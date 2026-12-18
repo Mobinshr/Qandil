@@ -4,8 +4,6 @@
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
         <SolidColorBrush x:Key="AppBackground" Color="#0B1421"/>
-        <SolidColorBrush x:Key="Surface" Color="#111E2E"/>
-        <SolidColorBrush x:Key="SurfaceRaised" Color="#1A2A3C"/>
         <SolidColorBrush x:Key="SurfaceSoft" Color="#22364B"/>
         <SolidColorBrush x:Key="TextPrimary" Color="#F1F5F9"/>
         <SolidColorBrush x:Key="TextMuted" Color="#AAB8C8"/>
