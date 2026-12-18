@@ -382,7 +382,7 @@ jobs:
               | .[].tag_name
             ' <<< "$releases"
           )
-          for tag in "\${old_tags[@]}"; do
+          for tag in "${old_tags[@]}"; do
             [[ -n "$tag" ]] || continue
             echo "Deleting old stable release and tag: $tag"
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
