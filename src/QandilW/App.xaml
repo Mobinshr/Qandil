@@ -11,7 +11,31 @@
         <SolidColorBrush x:Key="TextMuted" Color="#AAB8C8"/>
         <SolidColorBrush x:Key="Accent" Color="#65D8C3"/>
         <SolidColorBrush x:Key="AccentSoft" Color="#183D43"/>
-        <SolidColorBrush x:Key="BorderBrushSoft" Color="#2B4055"/>
+                <SolidColorBrush x:Key="BorderBrushSoft" Color="#2B4055"/>
+
+        <!-- Shared Midnight Aurora surface and state tokens. -->
+        <SolidColorBrush x:Key="ControlBackground" Color="#101B2A"/>
+        <SolidColorBrush x:Key="ControlRaisedBackground" Color="#192A3D"/>
+        <SolidColorBrush x:Key="PopupSurfaceBrush" Color="#192A3D"/>
+        <SolidColorBrush x:Key="ControlBorderBrush" Color="#31485F"/>
+        <SolidColorBrush x:Key="PopupBorderBrush" Color="#344B62"/>
+        <SolidColorBrush x:Key="HoverBorderBrush" Color="#49647A"/>
+        <SolidColorBrush x:Key="FocusBorderBrush" Color="#70DCC8"/>
+        <SolidColorBrush x:Key="CardSurfaceBrush" Color="#17283B"/>
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#2D4258"/>
+        <SolidColorBrush x:Key="ItemHoverBrush" Color="#223A50"/>
+        <SolidColorBrush x:Key="ItemSelectedBrush" Color="#1D4B50"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#8BE5D2"/>
+
+        <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+        <CornerRadius x:Key="ListItemCornerRadius">8</CornerRadius>
+        <CornerRadius x:Key="CardCornerRadius">16</CornerRadius>
+        <CornerRadius x:Key="HeaderCornerRadius">18</CornerRadius>
+        <CornerRadius x:Key="PopupCornerRadius">14</CornerRadius>
+        <CornerRadius x:Key="HeroCornerRadius">22</CornerRadius>
+        <CornerRadius x:Key="WidgetCornerRadius">20</CornerRadius>
+        <CornerRadius x:Key="IconCornerRadius">12</CornerRadius>
+        <CornerRadius x:Key="IconTileCornerRadius">18</CornerRadius>
 
         <LinearGradientBrush x:Key="HeaderSurface" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#17273A" Offset="0"/>
@@ -57,7 +81,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -65,13 +89,21 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonSurface" Property="Background" Value="#263C51"/>
-                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#4A687F"/>
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource SurfaceSoft}"/>
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource HoverBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#78DFC9"/>
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                                 <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="2"/>
                             </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="Tag" Value="QandilPrimary"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource AccentHoverBrush}"/>
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
+                            </MultiTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.78"/>
                             </Trigger>
@@ -86,20 +118,21 @@
 
         <Style x:Key="PrimaryButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+            <Setter Property="Tag" Value="QandilPrimary"/>
             <Setter Property="BorderBrush" Value="#79E3D0"/>
             <Setter Property="Foreground" Value="#09232B"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
         <Style x:Key="FlatButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#192A3D"/>
-            <Setter Property="BorderBrush" Value="#2C4259"/>
+            <Setter Property="Background" Value="{StaticResource ControlRaisedBackground}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
         </Style>
 
         <Style TargetType="{x:Type TextBox}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Background" Value="#101B2A"/>
-            <Setter Property="BorderBrush" Value="#31485F"/>
+            <Setter Property="Background" Value="{StaticResource ControlBackground}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="FontSize" Value="13"/>
@@ -112,14 +145,14 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10">
+                                CornerRadius="{StaticResource ControlCornerRadius}">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="TextBoxSurface" Property="BorderBrush" Value="#70DCC8"/>
+                                <Setter TargetName="TextBoxSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                                 <Setter TargetName="TextBoxSurface" Property="BorderThickness" Value="1.5"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -148,7 +181,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="10">
+                                    CornerRadius="{StaticResource ControlCornerRadius}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -194,10 +227,10 @@
                                    Focusable="False"
                                    PopupAnimation="Fade"
                                    IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}">
-                                <Border Background="#192A3D"
-                                        BorderBrush="#344C63"
+                                <Border Background="{StaticResource PopupSurfaceBrush}"
+                                        BorderBrush="{StaticResource PopupBorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="10"
+                                        CornerRadius="{StaticResource ControlCornerRadius}"
                                         Padding="4"
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"
@@ -209,10 +242,10 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="#49647A"/>
+                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="{StaticResource HoverBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="#70DCC8"/>
+                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsDropDownOpen" Value="True">
                                 <Setter TargetName="ComboSurface" Property="BorderBrush" Value="#70DCC8"/>
@@ -236,17 +269,17 @@
                     <ControlTemplate TargetType="{x:Type ComboBoxItem}">
                         <Border x:Name="ComboItemSurface"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="7"
+                                CornerRadius="{StaticResource ListItemCornerRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ComboItemSurface" Property="Background" Value="#29465A"/>
+                                <Setter TargetName="ComboItemSurface" Property="Background" Value="{StaticResource ItemHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ComboItemSurface" Property="Background" Value="#1D4B50"/>
+                                <Setter TargetName="ComboItemSurface" Property="Background" Value="{StaticResource ItemSelectedBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -270,7 +303,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="11"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ScrollViewer Focusable="False"
@@ -308,22 +341,22 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
+                                CornerRadius="{StaticResource ListItemCornerRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ListItemSurface" Property="Background" Value="#223A50"/>
-                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="#334F66"/>
+                                <Setter TargetName="ListItemSurface" Property="Background" Value="{StaticResource ItemHoverBrush}"/>
+                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="{StaticResource HoverBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ListItemSurface" Property="Background" Value="#1D4B50"/>
-                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="#34736F"/>
+                                <Setter TargetName="ListItemSurface" Property="Background" Value="{StaticResource ItemSelectedBrush}"/>
+                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="#70DCC8"/>
+                                <Setter TargetName="ListItemSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="ListItemSurface" Property="Opacity" Value="0.45"/>
@@ -363,10 +396,10 @@
                                 SnapsToDevicePixels="True"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbSurface" Property="Background" Value="#69CDBD"/>
+                                <Setter TargetName="ThumbSurface" Property="Background" Value="{StaticResource Accent}"/>
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="ThumbSurface" Property="Background" Value="#8BE5D2"/>
+                                <Setter TargetName="ThumbSurface" Property="Background" Value="{StaticResource AccentHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="ThumbSurface" Property="Opacity" Value="0.3"/>
