@@ -306,13 +306,13 @@ jobs:
           $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Uninstall after upgrade failed with exit code $($remove.ExitCode)." }
           if (Test-Path $installDir) {
-  $remainingFiles = @(Get-ChildItem -LiteralPath $installDir -Recurse -File -Force)
-  if ($remainingFiles.Count -gt 0) {
-    $remainingFiles | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
-    throw 'The upgraded app uninstaller left application files behind.'
-  }
-  Remove-Item -LiteralPath $installDir -Recurse -Force
-}
+          $remainingFiles = @(Get-ChildItem -LiteralPath $installDir -Recurse -File -Force)
+          if ($remainingFiles.Count -gt 0) {
+            $remainingFiles | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
+            throw 'The upgraded app uninstaller left application files behind.'
+          }
+          Remove-Item -LiteralPath $installDir -Recurse -Force
+        }
           if (!(Test-Path $settingsPath) -or (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHashBefore) {
             throw 'The uninstaller removed or modified user settings.'
           }
