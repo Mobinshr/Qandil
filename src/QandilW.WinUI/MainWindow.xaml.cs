@@ -5,6 +5,7 @@ using System.IO;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using IOPath = System.IO.Path;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -41,7 +42,7 @@ namespace QandilW.WinUI
                 presenter.PreferredMinimumHeight = 520;
             }
             AppWindow.Resize(new SizeInt32(1140, 720));
-            BrandImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "qandil-android-launcher.webp")));
+            BrandImage.Source = new BitmapImage(new Uri(IOPath.Combine(AppContext.BaseDirectory, "Assets", "qandil-android-launcher.webp")));
 
             _store = new SettingsStore();
             _settings = _store.Load();
