@@ -2,7 +2,11 @@
     x:Class="QandilW.WinUI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Qandil-W">
+    Title="Qandil-W"
+    Width="1140"
+    Height="720"
+    MinWidth="760"
+    MinHeight="520">
     <Grid x:Name="PageRoot" Background="{ThemeResource PageBackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Padding="22" Spacing="16">
@@ -17,7 +21,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Width="46" Height="46" CornerRadius="15" Clip="True">
-                                <Image Source="Assets/qandil-android-launcher.webp" Stretch="UniformToFill" />
+                                <Image x:Name="BrandImage" Stretch="UniformToFill" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Spacing="1">
                                 <TextBlock x:Name="BrandText" Text="قندیل" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
@@ -134,7 +138,7 @@
                         </Border>
                         <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="17">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="جزئیات خورشید" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="SunDetailsTitleText" Text="جزئیات خورشید" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Spacing="4"><TextBlock x:Name="SunriseLabel" Text="طلوع خورشید" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" /><TextBlock x:Name="SunriseValue" Text="--:--" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" /></StackPanel>
