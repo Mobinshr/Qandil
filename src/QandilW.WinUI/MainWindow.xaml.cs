@@ -199,7 +199,7 @@ namespace QandilW.WinUI
             var dayLabel = parsed ? Localization.DayName(date, language) : day.Date;
             var condition = Localization.Condition(day.WeatherCode, true);
 
-            var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(2, 1, 2, 1) };
+            var row = new Grid { ColumnSpacing = 8 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
