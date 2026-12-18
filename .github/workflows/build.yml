@@ -312,7 +312,7 @@ jobs:
             throw 'The upgraded app uninstaller left application files behind.'
           }
           Remove-Item -LiteralPath $installDir -Recurse -Force
-        }
+          }
           if (!(Test-Path $settingsPath) -or (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHashBefore) {
             throw 'The uninstaller removed or modified user settings.'
           }
