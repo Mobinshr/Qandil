@@ -13,3 +13,5 @@ Output/
 # Logs and local data
 *.log
 *.tmp
+
+src/QandilW.WinUI/Assets/Qandil-W.ico
