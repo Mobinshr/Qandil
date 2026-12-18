@@ -2,17 +2,23 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QandilW", "src\QandilW\QandilW.csproj", "{C71B66C5-A1AE-4C5A-A299-8A78F78A4302}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "QandilW.Core", "src\QandilW.Core\QandilW.Core.csproj", "{C8E453D4-82A4-47A7-9F93-6EE08BD87D3D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "QandilW.WinUI", "src\QandilW.WinUI\QandilW.WinUI.csproj", "{A6EF5B12-6C7C-4D0A-AF03-EB9F176D9D62}"
 EndProject
 Global
-	GlobalSection(SolutionConfigurationPlatforms) = preSolution
-		Debug|x64 = Debug|x64
-		Release|x64 = Release|x64
-	EndGlobalSection
-	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{C71B66C5-A1AE-4C5A-A299-8A78F78A4302}.Debug|x64.ActiveCfg = Debug|x64
-		{C71B66C5-A1AE-4C5A-A299-8A78F78A4302}.Debug|x64.Build.0 = Debug|x64
-		{C71B66C5-A1AE-4C5A-A299-8A78F78A4302}.Release|x64.ActiveCfg = Release|x64
-		{C71B66C5-A1AE-4C5A-A299-8A78F78A4302}.Release|x64.Build.0 = Release|x64
-	EndGlobalSection
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|x64 = Debug|x64
+        Release|x64 = Release|x64
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {C8E453D4-82A4-47A7-9F93-6EE08BD87D3D}.Debug|x64.ActiveCfg = Debug|Any CPU
+        {C8E453D4-82A4-47A7-9F93-6EE08BD87D3D}.Debug|x64.Build.0 = Debug|Any CPU
+        {C8E453D4-82A4-47A7-9F93-6EE08BD87D3D}.Release|x64.ActiveCfg = Release|Any CPU
+        {C8E453D4-82A4-47A7-9F93-6EE08BD87D3D}.Release|x64.Build.0 = Release|Any CPU
+        {A6EF5B12-6C7C-4D0A-AF03-EB9F176D9D62}.Debug|x64.ActiveCfg = Debug|x64
+        {A6EF5B12-6C7C-4D0A-AF03-EB9F176D9D62}.Debug|x64.Build.0 = Debug|x64
+        {A6EF5B12-6C7C-4D0A-AF03-EB9F176D9D62}.Release|x64.ActiveCfg = Release|x64
+        {A6EF5B12-6C7C-4D0A-AF03-EB9F176D9D62}.Release|x64.Build.0 = Release|x64
+    EndGlobalSection
 EndGlobal
