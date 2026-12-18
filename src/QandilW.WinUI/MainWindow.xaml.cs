@@ -355,7 +355,7 @@ namespace QandilW.WinUI
             });
             var areaGeometry = new PathGeometry();
             areaGeometry.Figures.Add(areaFigure);
-            TemperatureChartCanvas.Children.Add(new Path
+            TemperatureChartCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
                 Data = areaGeometry,
                 Fill = areaFill,
