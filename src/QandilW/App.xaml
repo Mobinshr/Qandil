@@ -11,7 +11,7 @@
         <SolidColorBrush x:Key="TextMuted" Color="#AAB8C8"/>
         <SolidColorBrush x:Key="Accent" Color="#65D8C3"/>
         <SolidColorBrush x:Key="AccentSoft" Color="#183D43"/>
-                <SolidColorBrush x:Key="BorderBrushSoft" Color="#2B4055"/>
+        <SolidColorBrush x:Key="BorderBrushSoft" Color="#2B4055"/>
 
         <!-- Shared Midnight Aurora surface and state tokens. -->
         <SolidColorBrush x:Key="ControlBackground" Color="#101B2A"/>
@@ -26,6 +26,7 @@
         <SolidColorBrush x:Key="ItemHoverBrush" Color="#223A50"/>
         <SolidColorBrush x:Key="ItemSelectedBrush" Color="#1D4B50"/>
         <SolidColorBrush x:Key="AccentHoverBrush" Color="#8BE5D2"/>
+        <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4C6C81"/>
 
         <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
         <CornerRadius x:Key="ListItemCornerRadius">8</CornerRadius>
@@ -66,7 +67,7 @@
         <Style TargetType="{x:Type Button}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="Background" Value="{StaticResource SurfaceRaised}"/>
-            <Setter Property="BorderBrush" Value="#344B62"/>
+            <Setter Property="BorderBrush" Value="{StaticResource PopupBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="13,9"/>
             <Setter Property="FontSize" Value="13"/>
@@ -166,8 +167,8 @@
 
         <Style TargetType="{x:Type ComboBox}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Background" Value="#101B2A"/>
-            <Setter Property="BorderBrush" Value="#31485F"/>
+            <Setter Property="Background" Value="{StaticResource ControlBackground}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="FontSize" Value="13"/>
@@ -248,7 +249,7 @@
                                 <Setter TargetName="ComboSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsDropDownOpen" Value="True">
-                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="#70DCC8"/>
+                                <Setter TargetName="ComboSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="ComboSurface" Property="Opacity" Value="0.5"/>
@@ -290,7 +291,7 @@
         <Style TargetType="{x:Type ListBox}">
             <Setter Property="Background" Value="#101B2A"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="BorderBrush" Value="#2C4259"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="5"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -315,7 +316,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="ListBoxSurface" Property="BorderBrush" Value="#70DCC8"/>
+                                <Setter TargetName="ListBoxSurface" Property="BorderBrush" Value="{StaticResource FocusBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="ListBoxSurface" Property="Opacity" Value="0.5"/>
@@ -383,7 +384,7 @@
         </Style>
 
         <Style x:Key="QandilScrollThumb" TargetType="{x:Type Thumb}">
-            <Setter Property="Background" Value="#4C6C81"/>
+            <Setter Property="Background" Value="{StaticResource ScrollThumbBrush}"/>
             <Setter Property="MinHeight" Value="26"/>
             <Setter Property="MinWidth" Value="26"/>
             <Setter Property="Template">
@@ -414,7 +415,7 @@
             <Setter Property="Width" Value="10"/>
             <Setter Property="MinWidth" Value="10"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#4C6C81"/>
+            <Setter Property="Foreground" Value="{StaticResource ScrollThumbBrush}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -464,8 +465,8 @@
 
         <Style TargetType="{x:Type ToolTip}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Background" Value="#1B2B3E"/>
-            <Setter Property="BorderBrush" Value="#49647A"/>
+            <Setter Property="Background" Value="{StaticResource PopupSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource PopupBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="9,7"/>
             <Setter Property="FontSize" Value="11"/>
@@ -475,7 +476,7 @@
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
+                                CornerRadius="{StaticResource ListItemCornerRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
@@ -490,7 +491,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Separator}">
-                        <Border Height="1" Background="#2B4055"/>
+                        <Border Height="1" Background="{StaticResource BorderBrushSoft}"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
