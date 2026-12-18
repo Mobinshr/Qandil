@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
@@ -30,7 +31,7 @@ namespace QandilW
             return client;
         }
 
-        public async Task<WeatherSnapshot> FetchWeatherAsync(CityPlace city, AppSettings settings)
+        public async Task<WeatherSnapshot> FetchWeatherAsync(CityPlace city, AppSettings settings, CancellationToken cancellationToken = default)
         {
             if (city == null)
                 throw new ArgumentNullException("city");
@@ -62,8 +63,8 @@ namespace QandilW
 
             try
             {
-                var forecastTask = Client.GetStringAsync(url);
-                var airQualityTask = FetchAirQualityAsync(latitude, longitude);
+                var forecastTask = Client.GetStringAsync(url, cancellationToken);
+                var airQualityTask = FetchAirQualityAsync(latitude, longitude, cancellationToken);
                 await Task.WhenAll(forecastTask, airQualityTask).ConfigureAwait(false);
 
                 var forecastJson = await forecastTask.ConfigureAwait(false);
@@ -79,6 +80,11 @@ namespace QandilW
                     // A cache write failure must not discard a valid live forecast.
                 }
                 return snapshot;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // A superseded city/units request must not fall back to stale cache data.
+                throw;
             }
             catch (Exception networkError)
             {
@@ -150,7 +156,7 @@ namespace QandilW
             return cities;
         }
 
-        private static async Task<int?> FetchAirQualityAsync(string latitude, string longitude)
+        private static async Task<int?> FetchAirQualityAsync(string latitude, string longitude, CancellationToken cancellationToken)
         {
             try
             {
@@ -158,11 +164,15 @@ namespace QandilW
                           "?latitude=" + latitude +
                           "&longitude=" + longitude +
                           "&current=european_aqi&timezone=auto";
-                var json = await Client.GetStringAsync(url).ConfigureAwait(false);
+                var json = await Client.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
                 var root = JObject.Parse(json);
                 var current = root["current"] as JObject;
                 var value = Number(current, "european_aqi", double.NaN);
                 return double.IsNaN(value) ? (int?)null : (int)Math.Round(value);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch
             {

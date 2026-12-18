@@ -39,6 +39,10 @@ namespace QandilW.WinUI
                 Assert(forecast.Hourly.Count > 0 && forecast.Hourly.Count <= 24,
                     "Hourly forecast did not produce chart-ready data.");
                 Assert(forecast.Daily.Count == 2, "Daily forecast parsing failed.");
+                Assert(Math.Abs(forecast.Hourly[0].PrecipitationMm - 1.25) < 0.001,
+                    "Hourly precipitation amount parsing failed.");
+                Assert(Math.Abs(forecast.Daily[0].PrecipitationSumMm - 2.4) < 0.001,
+                    "Daily precipitation total parsing failed.");
                 Assert(forecast.AirQuality == 42, "Air quality was not preserved.");
                 foreach (var hour in forecast.Hourly)
                     Assert(!double.IsNaN(hour.Temperature) && !double.IsInfinity(hour.Temperature),
@@ -92,7 +96,11 @@ namespace QandilW.WinUI
             builder.Append("],\"precipitation_probability\":[");
             for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append(i % 5 == 0 ? 20 : 5); }
             builder.Append("],\"precipitation\":[");
-            for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append("0"); }
+            for (var i = 0; i < 24; i++)
+            {
+                if (i > 0) builder.Append(",");
+                builder.Append(i == 10 ? "1.25" : "0");
+            }
             builder.Append("],\"weather_code\":[");
             for (var i = 0; i < 24; i++) { if (i > 0) builder.Append(","); builder.Append("2"); }
             builder.Append("]},\"daily\":{");
@@ -102,7 +110,7 @@ namespace QandilW.WinUI
             builder.Append("\"uv_index_max\":[2.4,2.7],");
             builder.Append("\"sunrise\":[\"2026-12-17T07:15\",\"2026-12-18T07:16\"],");
             builder.Append("\"sunset\":[\"2026-12-17T16:45\",\"2026-12-18T16:45\"],");
-            builder.Append("\"precipitation_sum\":[0,0]}}");
+            builder.Append("\"precipitation_sum\":[2.4,0]}}");
             return builder.ToString();
         }
 

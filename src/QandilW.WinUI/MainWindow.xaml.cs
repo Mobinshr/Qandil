@@ -4,12 +4,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using IOPath = System.IO.Path;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -30,7 +32,9 @@ namespace QandilW.WinUI
         private AppSettings _settings;
         private WeatherSnapshot _snapshot;
         private bool _suppressCityChange;
-        private bool _isRefreshing;
+        private CancellationTokenSource _refreshCancellation;
+        private bool _startupUpdateCheckStarted;
+        private bool _compactLayout;
 
         public MainWindow()
         {
@@ -58,7 +62,18 @@ namespace QandilW.WinUI
             UpdateRefreshTimer();
 
             PageRoot.ActualThemeChanged += (sender, args) => DrawTemperatureChart();
-            PageRoot.Loaded += async (sender, args) => await RefreshWeatherAsync();
+            PageRoot.SizeChanged += (sender, args) => ApplyResponsiveLayout();
+            PageRoot.Loaded += async (sender, args) =>
+            {
+                ApplyResponsiveLayout();
+                await RefreshWeatherAsync();
+                _ = CheckForUpdatesSilentlyAsync();
+            };
+            Closed += (sender, args) =>
+            {
+                try { _refreshCancellation?.Cancel(); }
+                catch (ObjectDisposedException) { }
+            };
         }
 
         private void LoadCitiesToCombo()
@@ -79,30 +94,65 @@ namespace QandilW.WinUI
 
         private async Task RefreshWeatherAsync()
         {
-            if (_isRefreshing)
-                return;
+            var selected = _settings.SelectedCity ?? CityPlace.Piranshahr();
+            var city = new CityPlace
+            {
+                Id = selected.Id,
+                Name = selected.Name,
+                Admin1 = selected.Admin1,
+                Country = selected.Country,
+                Latitude = selected.Latitude,
+                Longitude = selected.Longitude
+            };
+            // Snapshot only the request-relevant settings so an in-flight call cannot
+            // observe units being changed while its response is being processed.
+            var requestSettings = new AppSettings
+            {
+                TemperatureUnit = _settings.TemperatureUnit,
+                WindUnit = _settings.WindUnit,
+                PrecipitationUnit = _settings.PrecipitationUnit
+            };
 
-            var city = _settings.SelectedCity ?? CityPlace.Piranshahr();
-            _isRefreshing = true;
+            var request = new CancellationTokenSource();
+            var previous = _refreshCancellation;
+            _refreshCancellation = request;
+            try { previous?.Cancel(); }
+            catch (ObjectDisposedException) { }
+
             RefreshButton.IsEnabled = false;
             CurrentConditionText.Text = Localization.Get(_settings.Language, "Loading");
             InfoText.Text = Localization.Get(_settings.Language, "Loading");
 
             try
             {
-                _snapshot = await _weatherService.FetchWeatherAsync(city, _settings);
+                var snapshot = await _weatherService.FetchWeatherAsync(city, requestSettings, request.Token);
+                if (request.IsCancellationRequested || !ReferenceEquals(_refreshCancellation, request))
+                    return;
+
+                _snapshot = snapshot;
                 ApplyWeather(_snapshot);
+            }
+            catch (OperationCanceledException) when (request.IsCancellationRequested)
+            {
+                // A newer refresh superseded this one; it owns the UI now.
             }
             catch (Exception ex)
             {
+                if (!ReferenceEquals(_refreshCancellation, request))
+                    return;
+
                 DiagnosticLogger.Warning("Could not refresh the WinUI weather dashboard.", ex);
                 CurrentConditionText.Text = Localization.Get(_settings.Language, "WeatherFailed");
                 InfoText.Text = ex.Message;
             }
             finally
             {
-                _isRefreshing = false;
-                RefreshButton.IsEnabled = true;
+                if (ReferenceEquals(_refreshCancellation, request))
+                {
+                    _refreshCancellation = null;
+                    RefreshButton.IsEnabled = true;
+                }
+                request.Dispose();
             }
         }
 
@@ -135,7 +185,8 @@ namespace QandilW.WinUI
             var firstHour = snapshot.Hourly.FirstOrDefault();
             RainAlertText.Text = firstHour == null ? "" :
                 Localization.Get(language, "Rain") + ": " +
-                firstHour.RainProbability.ToString(CultureInfo.InvariantCulture) + "%";
+                firstHour.RainProbability.ToString(CultureInfo.InvariantCulture) + "% · " +
+                FormatPrecipitation(firstHour.PrecipitationMm);
 
             HourlyItemsPanel.Children.Clear();
             foreach (var hour in snapshot.Hourly.Take(24))
@@ -198,6 +249,13 @@ namespace QandilW.WinUI
                 Foreground = GetBrush("AccentBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center
             });
+            content.Children.Add(new TextBlock
+            {
+                Text = FormatPrecipitation(hour.PrecipitationMm),
+                FontSize = 9,
+                Foreground = GetBrush("TextMutedBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
             card.Child = content;
             return card;
         }
@@ -246,15 +304,25 @@ namespace QandilW.WinUI
                 Foreground = GetBrush("AccentBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
+            var precipitation = new TextBlock
+            {
+                Text = FormatPrecipitation(day.PrecipitationSumMm),
+                FontSize = 9,
+                Foreground = GetBrush("TextMutedBrush"),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var rainDetails = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            rainDetails.Children.Add(rain);
+            rainDetails.Children.Add(precipitation);
 
             Grid.SetColumn(dayText, 0);
             Grid.SetColumn(icon, 1);
             Grid.SetColumn(temp, 2);
-            Grid.SetColumn(rain, 3);
+            Grid.SetColumn(rainDetails, 3);
             row.Children.Add(dayText);
             row.Children.Add(icon);
             row.Children.Add(temp);
-            row.Children.Add(rain);
+            row.Children.Add(rainDetails);
             return new Border
             {
                 Background = GetBrush("SurfaceAltBrush"),
@@ -604,6 +672,7 @@ namespace QandilW.WinUI
                 if (check.Status == UpdateCheckStatus.NoOfficialRelease ||
                     check.Status == UpdateCheckStatus.UpToDate)
                 {
+                    UpdateAvailableDot.Visibility = Visibility.Collapsed;
                     await ShowMessageAsync(
                         Localization.Get(_settings.Language, "UpdateDialogTitle"),
                         Localization.Get(_settings.Language,
@@ -612,6 +681,8 @@ namespace QandilW.WinUI
                 }
 
                 var release = check.Release;
+                UpdateAvailableDot.Visibility = Visibility.Visible;
+                ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "UpdateAvailableHint"));
                 var content = new StackPanel { Spacing = 8, MinWidth = 370 };
                 content.Children.Add(new TextBlock
                 {
@@ -709,8 +780,7 @@ namespace QandilW.WinUI
             SunsetLabel.Text = Localization.Get(language, "Sunset");
             TemperatureTrendTitle.Text = Localization.Get(language, "TemperatureTrend");
             ChartSubtitleText.Text = Localization.Get(language, "ChartSubtitle");
-            FooterText.Text = Localization.Get(language, "Source") + "   |   " +
-                              Localization.Get(language, "Author");
+            BuildFooterLinks(language);
             if (_snapshot != null)
                 ApplyWeather(_snapshot);
         }
@@ -720,6 +790,140 @@ namespace QandilW.WinUI
             _refreshTimer.Stop();
             _refreshTimer.Interval = TimeSpan.FromMinutes(_settings.RefreshIntervalMinutes);
             _refreshTimer.Start();
+        }
+
+        private string FormatPrecipitation(double value)
+        {
+            // The API returns the unit requested in the forecast URL: mm or inch.
+            var numberFormat = Math.Abs(value) >= 10 ? "0.#" : "0.##";
+            var unit = _settings.PrecipitationUnit == "inch" ? "in" : "mm";
+            return FormatNumber(Math.Max(0, value), numberFormat) + " " + unit;
+        }
+
+        private void BuildFooterLinks(string language)
+        {
+            FooterText.Inlines.Clear();
+
+            var weatherSource = new Hyperlink { NavigateUri = new Uri("https://open-meteo.com/") };
+            weatherSource.Inlines.Add(new Run { Text = "Open-Meteo" });
+            FooterText.Inlines.Add(weatherSource);
+            FooterText.Inlines.Add(new Run { Text = "  ·  " });
+
+            var airSource = new Hyperlink { NavigateUri = new Uri("https://atmosphere.copernicus.eu/") };
+            airSource.Inlines.Add(new Run { Text = "CAMS ENSEMBLE" });
+            FooterText.Inlines.Add(airSource);
+            FooterText.Inlines.Add(new Run
+            {
+                Text = "   |   " + Localization.Get(language, "Author")
+            });
+        }
+
+        private void ApplyResponsiveLayout()
+        {
+            var compact = PageRoot.ActualWidth > 0 && PageRoot.ActualWidth < 940;
+            if (compact == _compactLayout &&
+                HeaderGrid.ColumnDefinitions.Count == (compact ? 3 : 5) &&
+                DashboardGrid.ColumnDefinitions.Count == (compact ? 1 : 2))
+                return;
+
+            _compactLayout = compact;
+            HeaderGrid.ColumnDefinitions.Clear();
+            HeaderGrid.RowDefinitions.Clear();
+
+            if (compact)
+            {
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2.2, GridUnitType.Star) });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                HeaderGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                HeaderGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                Grid.SetRow(BrandPanel, 0);
+                Grid.SetColumn(BrandPanel, 0);
+                Grid.SetRow(CityCombo, 0);
+                Grid.SetColumn(CityCombo, 1);
+                Grid.SetRow(RefreshButton, 0);
+                Grid.SetColumn(RefreshButton, 2);
+                Grid.SetRow(SearchPanel, 1);
+                Grid.SetColumn(SearchPanel, 0);
+                Grid.SetColumnSpan(SearchPanel, 2);
+                Grid.SetRow(MenuButton, 1);
+                Grid.SetColumn(MenuButton, 2);
+            }
+            else
+            {
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.05, GridUnitType.Star) });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2.2, GridUnitType.Star) });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                HeaderGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                Grid.SetRow(BrandPanel, 0);
+                Grid.SetColumn(BrandPanel, 0);
+                Grid.SetRow(CityCombo, 0);
+                Grid.SetColumn(CityCombo, 1);
+                Grid.SetRow(SearchPanel, 0);
+                Grid.SetColumn(SearchPanel, 2);
+                Grid.SetColumnSpan(SearchPanel, 1);
+                Grid.SetRow(RefreshButton, 0);
+                Grid.SetColumn(RefreshButton, 3);
+                Grid.SetRow(MenuButton, 0);
+                Grid.SetColumn(MenuButton, 4);
+            }
+
+            DashboardGrid.ColumnDefinitions.Clear();
+            DashboardGrid.RowDefinitions.Clear();
+            if (compact)
+            {
+                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                DashboardGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                DashboardGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(MainDashboardPanel, 0);
+                Grid.SetRow(MainDashboardPanel, 0);
+                Grid.SetColumn(SideDashboardPanel, 0);
+                Grid.SetRow(SideDashboardPanel, 1);
+            }
+            else
+            {
+                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.22, GridUnitType.Star) });
+                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.92, GridUnitType.Star) });
+                Grid.SetColumn(MainDashboardPanel, 0);
+                Grid.SetRow(MainDashboardPanel, 0);
+                Grid.SetColumn(SideDashboardPanel, 1);
+                Grid.SetRow(SideDashboardPanel, 0);
+            }
+        }
+
+        private async Task CheckForUpdatesSilentlyAsync()
+        {
+            if (_startupUpdateCheckStarted)
+                return;
+            _startupUpdateCheckStarted = true;
+
+            try
+            {
+                var result = await _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
+                var available = result.Status == UpdateCheckStatus.UpdateAvailable;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    UpdateAvailableDot.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+                    ToolTipService.SetToolTip(
+                        MenuButton,
+                        available
+                            ? Localization.Get(_settings.Language, "UpdateAvailableHint")
+                            : Localization.Get(_settings.Language, "CheckUpdates"));
+                    if (available)
+                    {
+                        InfoText.Text = Localization.Get(_settings.Language, "UpdateAvailableHint") +
+                            " (" + result.Release.Version + ")";
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Warning("Automatic startup update check failed.", ex);
+            }
         }
 
         private static ComboBox CreateCombo(string selected, params (string Tag, string Label)[] options)
