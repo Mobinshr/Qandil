@@ -4,11 +4,11 @@
 
 این مخزن مستقل از نسخهٔ اندروید نگهداری می‌شود. نام محصول و فایل نصب ویندوز **Qandil-W** است.
 
-> **نسخهٔ پایدار فعلی: 1.0.5 (WPF)**
+> **نسخهٔ پایدار فعلی: 2.0.0 (WinUI 3)**
 >
-> نسخهٔ 1.0.5 همچنان نسخهٔ رسمی و قابل استفاده است. مهاجرت بزرگ به WinUI 3 در شاخهٔ `feature/winui3-2.0.0` در حال انجام است و هنوز Release رسمی 2.0.0 منتشر نشده است.
+> نسخهٔ 2.0.0 رابط دسکتاپ را به WinUI 3 و .NET 10 منتقل می‌کند و نمودار روند دمای ۲۴ ساعت آینده را به پایین داشبورد می‌افزاید. نصب روی نسخهٔ 1.0.5 برای حفظ تنظیمات و کش کاربر طراحی شده است.
 >
-> شاخهٔ مهاجرت از .NET 10 و Windows App SDK 2.7.2 استفاده می‌کند. نسخهٔ جدید شامل نمودار روند دمای ۲۴ ساعت آینده خواهد بود. این نسخه تا تکمیل تست نصب، ارتقای روی‌نسخه و بررسی دستی روی Windows 10/11، جایگزین نسخهٔ پایدار نمی‌شود.
+> **محدودیت شناخته‌شده:** ویجت شناور دسکتاپ نسخهٔ WPF هنوز به WinUI 3 منتقل نشده و در نسخهٔ 2.0.0 در دسترس نیست. نسخهٔ 1.0.5 این قابلیت را دارد.
 
 ## امکانات
 
@@ -53,14 +53,7 @@
 - پشتیبانی از چیدمان راست‌به‌چپ و چپ‌به‌راست در چهار زبان
 
 ### ویجت دسکتاپ
-- پنجرهٔ کوچک و شناور، بدون قاب و همیشه روی پنجره‌های دیگر
-- جابه‌جایی با کشیدن نوار بالایی؛ شروع در گوشهٔ پایین راست صفحه
-- نمایش شهر فعال، دما، وضعیت هوا، رطوبت و باد
-- هماهنگ با زبان و واحدهای انتخاب‌شده در برنامه
-- امکان تازه‌سازی و باز کردن پنجرهٔ اصلی از داخل ویجت
-- حفظ انتخاب نمایش ویجت پس از اجرای دوبارهٔ قندیل
-
-ویجت، پنجرهٔ شناور خود برنامه است و به Windows Widgets Board وابسته نیست؛ بنابراین روی Windows 10 22H2 و Windows 11 قابل استفاده است. برای نمایش ویجت، برنامهٔ قندیل باید در حال اجرا باشد.
+ویجت شناور نسخهٔ WPF در مهاجرت به WinUI 3 بازپیاده‌سازی نشده است؛ بنابراین در نسخهٔ 2.0.0 وجود ندارد. برای استفاده از ویجت دسکتاپ، نسخهٔ پایدار 1.0.5 را نگه دارید.
 
 ### به‌روزرسانی داخلی
 - بررسی خودکار نسخهٔ پایدار هنگام اجرای برنامه و بررسی دستی از منوی چهار‌نقطه‌ای
@@ -84,9 +77,9 @@
 
 | بخش | مشخصات |
 |---|---|
-| رابط دسکتاپ | WPF |
-| چارچوب اجرا | .NET Framework 4.8 |
-| سیستم‌عامل هدف | Windows 10 22H2 و Windows 11 |
+| رابط دسکتاپ | WinUI 3 (unpackaged) |
+| چارچوب اجرا | .NET 10 |
+| سیستم‌عامل هدف | Windows 10 نسخهٔ 2004 (Build 19041) و جدیدتر، Windows 11 |
 | معماری بسته | x64 |
 | نوع توزیع | نصاب استاندارد Setup.exe |
 | نام محصول | Qandil-W |
@@ -106,7 +99,7 @@
 
 پیش‌نیازها:
 - Windows 10 یا Windows 11
-- Visual Studio 2022 یا Build Tools دارای WPF و .NET Framework 4.8 Developer Pack
+- .NET 10 SDK
 - Python 3.12 به‌همراه Pillow برای تولید آیکون
 - Inno Setup 6 برای ساخت نصاب
 
@@ -117,22 +110,20 @@ python -m pip install Pillow==11.3.0
 python tools/generate-icon.py
 $version = (Get-Content VERSION -Raw).Trim()
 $assemblyVersion = "$version.0"
-msbuild Qandil-W.sln /restore /m /p:Configuration=Release /p:Platform=x64 "/p:Version=$version" "/p:AssemblyVersion=$assemblyVersion" "/p:FileVersion=$assemblyVersion"
+dotnet publish src\QandilW.WinUI\QandilW.WinUI.csproj -c Release -r win-x64 --self-contained true -o artifacts\publish /p:Version=$version /p:AssemblyVersion=$assemblyVersion /p:FileVersion=$assemblyVersion /p:WindowsAppSDKSelfContained=true /p:WindowsPackageType=None
 ~~~
 
-خروجی برنامه در مسیر src/QandilW/bin/x64/Release/ ساخته می‌شود.
-
-برای اجرای بررسی‌های داخلی بدون اتصال به اینترنت:
+خروجی برنامه در مسیر `artifacts\publish` ساخته می‌شود. برای اجرای بررسی‌های داخلی بدون اتصال به اینترنت:
 
 ~~~powershell
-src/QandilW/bin/x64/Release/Qandil-W.exe --smoke-test
+artifacts\publish\Qandil-W.exe --smoke-test
 ~~~
 
 ساخت نصاب با Inno Setup 6:
 
 ~~~powershell
 $version = (Get-Content VERSION -Raw).Trim()
-iscc "/DAppVersion=$version" /DSourceDir="src\QandilW\bin\x64\Release" /DOutputDir="artifacts\installer" Installer\Qandil-W.iss
+iscc "/DAppVersion=$version" /DSourceDir="artifacts\publish" /DOutputDir="artifacts\installer" Installer\Qandil-W.iss
 ~~~
 
 ## آزمون و کنترل کیفیت
@@ -150,7 +141,7 @@ Artifactهای عادی CI فقط برای بررسی و تست هستند؛ ف�
 ## سیاست انتشار رسمی
 
 - هیچ نسخهٔ عمومی Alpha، Beta، Preview یا آزمایشی منتشر نمی‌شود.
-- اولین نسخهٔ قابل دریافت، نسخهٔ پایدار و رسمی 1.0.0 خواهد بود.
+- نسخه‌های قابل دریافت عمومی فقط Release پایدار هستند؛ اولین نسخهٔ پایدار پروژه 1.0.0 بود.
 - انتشار پایدار پس از موفقیت ساخت، آزمون‌های داخلی و نصب و اجرای آزمایشی بستهٔ نصبی در GitHub Actions انجام می‌شود.
 - Push نسخهٔ تأییدشده به شاخهٔ main یا Push تگ هم‌نام با فایل VERSION (برای نمونه v1.0.0) گردش‌کار انتشار رسمی را اجرا می‌کند و Release پایدار را همراه با فایل Setup.exe می‌سازد.
 - تگ باید دقیقاً با VERSION منطبق باشد؛ تگ ناسازگار منتشر نخواهد شد.
@@ -209,13 +200,13 @@ git push origin "v$version"
 **ساخته شده توسط mobin**
 
 
-## مهاجرت WinUI 3 — نسخهٔ 2.0.0 (در حال توسعه)
+## معماری نسخهٔ 2.0.0
 
-- رابط جدید بر پایهٔ WinUI 3 و Fluent Design
+- رابط دسکتاپ بر پایهٔ WinUI 3 و Fluent Design
 - جداسازی سرویس هواشناسی، مدل‌ها، کش، تنظیمات، ترجمه و به‌روزرسانی در پروژهٔ مشترک .NET 10
 - نمودار روند دمای ۲۴ ساعت آینده با داده‌های ساعتی Open-Meteo؛ بدون درخواست شبکهٔ جداگانه
 - پشتیبانی از تم روشن و تاریک و چهار زبان فعلی
 - حفظ مسیر دادهٔ کاربر در `%APPDATA%\Qandil-W` و شناسهٔ نصب فعلی برای ارتقای روی‌نسخه از 1.0.5
-- انتشار به‌صورت unpackaged و self-contained برای کاهش نیاز به نصب جداگانهٔ Windows App SDK؛ نصب‌کننده همچنین Visual C++ Redistributable x64 را در صورت نیاز آماده می‌کند.
+- انتشار به‌صورت unpackaged و self-contained؛ نصب‌کننده Visual C++ Redistributable x64 را در صورت نیاز آماده می‌کند.
 
-**توجه:** این شاخه هنوز نسخهٔ پایدار نیست. ویجت شناور دسکتاپ و تمام جزئیات برابری قابلیت‌ها باید پیش از انتشار نهایی 2.0.0 تکمیل و آزمایش شوند.
+**توجه:** ویجت شناور دسکتاپ هنوز به WinUI 3 منتقل نشده و در نسخهٔ 2.0.0 وجود ندارد.
