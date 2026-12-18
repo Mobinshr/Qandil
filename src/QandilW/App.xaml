@@ -465,7 +465,7 @@
 
         <Style TargetType="{x:Type ToolTip}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Background" Value="{StaticResource PopupSurfaceBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlRaisedBackground}"/>
             <Setter Property="BorderBrush" Value="{StaticResource PopupBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="9,7"/>
