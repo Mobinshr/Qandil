@@ -13,10 +13,10 @@
         Closing="Window_Closing">
     <Window.Resources>
         <DataTemplate x:Key="HourlyTemplate">
-            <Border Background="#17283B"
-                    BorderBrush="#2D4258"
+            <Border Background="{StaticResource CardSurfaceBrush}"
+                    BorderBrush="{StaticResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="15"
+                    CornerRadius="{StaticResource CardCornerRadius}"
                     Padding="13,12"
                     Margin="0,0,9,0"
                     MinWidth="94">
@@ -36,7 +36,7 @@
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding RainLabel}"
-                               Foreground="#75D9C6"
+                               Foreground="{StaticResource Accent}"
                                FontSize="11"
                                Margin="0,5,0,0"
                                HorizontalAlignment="Center"/>
@@ -45,10 +45,10 @@
         </DataTemplate>
 
         <DataTemplate x:Key="DailyTemplate">
-            <Border Background="#17283B"
-                    BorderBrush="#2B4056"
+            <Border Background="{StaticResource CardSurfaceBrush}"
+                    BorderBrush="{StaticResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="12"
+                    CornerRadius="{StaticResource CardCornerRadius}"
                     Padding="11,10"
                     Margin="0,3">
                 <Grid>
@@ -84,7 +84,7 @@
                                TextTrimming="CharacterEllipsis"/>
                     <TextBlock Grid.Column="3"
                                Text="{Binding RainLabel}"
-                               Foreground="#75D9C6"
+                               Foreground="{StaticResource Accent}"
                                FontSize="10"
                                VerticalAlignment="Center"
                                Margin="8,0,0,0"/>
@@ -97,14 +97,14 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="74"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="38"/>
+            <RowDefinition Height="40"/>
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
                 Background="{StaticResource HeaderSurface}"
                 BorderBrush="{StaticResource BorderBrushSoft}"
                 BorderThickness="1"
-                CornerRadius="18"
+                CornerRadius="{StaticResource HeaderCornerRadius}"
                 Padding="13,10">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -120,7 +120,7 @@
                             VerticalAlignment="Center"
                             Margin="0,0,14,0">
                     <Border Width="43" Height="43"
-                            CornerRadius="13"
+                            CornerRadius="{StaticResource IconCornerRadius}"
                             Background="{StaticResource AccentGradient}">
                         <Grid>
                             <TextBlock Text="Q"
@@ -145,7 +145,7 @@
                         <TextBlock Text="WEATHER"
                                    FontSize="9"
                                    FontWeight="Bold"
-                                   Foreground="#79D9C8"
+                                   Foreground="{StaticResource Accent}"
                                    Margin="1,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -237,7 +237,7 @@
                     <Border Background="{StaticResource HeroGradient}"
                             BorderBrush="#376B78"
                             BorderThickness="1"
-                            CornerRadius="22"
+                            CornerRadius="{StaticResource HeroCornerRadius}"
                             Padding="22"
                             MinHeight="238">
                         <Grid>
@@ -315,28 +315,28 @@
                     </Border>
 
                     <UniformGrid x:Name="MetricsGrid" Columns="4" Margin="-4,10,-4,9">
-                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="15" Padding="13" Margin="4">
+                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="13" Margin="4">
                             <StackPanel>
                                 <TextBlock Text="💧" FontSize="20"/>
                                 <TextBlock x:Name="HumidityLabel" Text="رطوبت" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,7,0,0"/>
                                 <TextBlock x:Name="HumidityValue" Text="--" Foreground="{StaticResource TextPrimary}" FontSize="22" FontWeight="Bold" Margin="0,3,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="15" Padding="13" Margin="4">
+                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="13" Margin="4">
                             <StackPanel>
                                 <TextBlock Text="🌬️" FontSize="20"/>
                                 <TextBlock x:Name="WindLabel" Text="سرعت باد" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,7,0,0"/>
                                 <TextBlock x:Name="WindValue" Text="--" Foreground="{StaticResource TextPrimary}" FontSize="22" FontWeight="Bold" Margin="0,3,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="15" Padding="13" Margin="4">
+                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="13" Margin="4">
                             <StackPanel>
                                 <TextBlock Text="◉" FontSize="20" Foreground="#79C8E8"/>
                                 <TextBlock x:Name="PressureLabel" Text="فشار هوا" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,7,0,0"/>
                                 <TextBlock x:Name="PressureValue" Text="--" Foreground="{StaticResource TextPrimary}" FontSize="22" FontWeight="Bold" Margin="0,3,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="15" Padding="13" Margin="4">
+                        <Border Background="{StaticResource SurfaceCardGradient}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="13" Margin="4">
                             <StackPanel>
                                 <TextBlock Text="✦" FontSize="21" Foreground="#E8C879"/>
                                 <TextBlock x:Name="AirQualityLabel" Text="کیفیت هوا" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,7,0,0"/>
@@ -348,7 +348,7 @@
                     <Border Background="{StaticResource SurfaceCardGradient}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1"
-                            CornerRadius="18"
+                            CornerRadius="{StaticResource CardCornerRadius}"
                             Padding="16">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
@@ -357,8 +357,8 @@
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimary}"/>
-                                <Border Background="#203D4A" CornerRadius="8" Padding="7,3" HorizontalAlignment="Left">
-                                    <TextBlock Text="24H" FontSize="9" FontWeight="Bold" Foreground="#8FE0D0"/>
+                                <Border Background="{StaticResource AccentSoft}" CornerRadius="{StaticResource ListItemCornerRadius}" Padding="7,3" HorizontalAlignment="Left">
+                                    <TextBlock Text="24H" FontSize="9" FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}"/>
                                 </Border>
                             </Grid>
                             <ScrollViewer HorizontalScrollBarVisibility="Auto"
@@ -382,7 +382,7 @@
                     <Border Background="{StaticResource SurfaceCardGradient}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1"
-                            CornerRadius="18"
+                            CornerRadius="{StaticResource CardCornerRadius}"
                             Padding="16">
                         <StackPanel>
                             <TextBlock x:Name="WeeklyTitle"
@@ -398,7 +398,7 @@
                     <Border Background="{StaticResource SurfaceCardGradient}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1"
-                            CornerRadius="18"
+                            CornerRadius="{StaticResource CardCornerRadius}"
                             Padding="16"
                             Margin="0,13,0,0">
                         <StackPanel>
@@ -424,7 +424,7 @@
                     <Border Background="{StaticResource SurfaceCardGradient}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1"
-                            CornerRadius="18"
+                            CornerRadius="{StaticResource CardCornerRadius}"
                             Padding="16"
                             Margin="0,13,0,0">
                         <Grid>
@@ -447,8 +447,8 @@
                             <Border Grid.Column="1"
                                     Width="46"
                                     Height="46"
-                                    CornerRadius="14"
-                                    Background="#26394C"
+                                    CornerRadius="{StaticResource IconCornerRadius}"
+                                    Background="{StaticResource SurfaceSoft}"
                                     VerticalAlignment="Center">
                                 <TextBlock Text="☀️" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
@@ -462,7 +462,7 @@
                 Background="{StaticResource HeaderSurface}"
                 BorderBrush="{StaticResource BorderBrushSoft}"
                 BorderThickness="1"
-                CornerRadius="11"
+                CornerRadius="{StaticResource ControlCornerRadius}"
                 Padding="9,4">
             <Grid VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
@@ -476,15 +476,15 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="SourceText" Foreground="{StaticResource TextMuted}" FontSize="10" Margin="0,0,10,0">
-                        <Hyperlink NavigateUri="https://open-meteo.com/" RequestNavigate="SourceLink_RequestNavigate" Foreground="#78DCCF">
+                        <Hyperlink NavigateUri="https://open-meteo.com/" RequestNavigate="SourceLink_RequestNavigate" Foreground="{StaticResource Accent}">
                             <Run Text="Open-Meteo"/>
                         </Hyperlink>
                         <Run Text=" · "/>
-                        <Hyperlink NavigateUri="https://atmosphere.copernicus.eu/" RequestNavigate="SourceLink_RequestNavigate" Foreground="#78DCCF">
+                        <Hyperlink NavigateUri="https://atmosphere.copernicus.eu/" RequestNavigate="SourceLink_RequestNavigate" Foreground="{StaticResource Accent}">
                             <Run Text="CAMS ENSEMBLE"/>
                         </Hyperlink>
                     </TextBlock>
-                    <TextBlock x:Name="AuthorText" Text="ساخته شده توسط mobin" Foreground="#79D9C8" FontSize="10"/>
+                    <TextBlock x:Name="AuthorText" Text="ساخته شده توسط mobin" Foreground="{StaticResource Accent}" FontSize="10"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -496,9 +496,9 @@
                AllowsTransparency="True"
                PopupAnimation="Fade">
             <Border Background="{StaticResource PopupSurfaceGradient}"
-                    BorderBrush="#3A5068"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="13"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
                     Padding="6"
                     Width="350"
                     MaxHeight="310">
@@ -519,9 +519,9 @@
                AllowsTransparency="True"
                PopupAnimation="Fade">
             <Border Background="{StaticResource PopupSurfaceGradient}"
-                    BorderBrush="#3A5068"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="15"
+                    CornerRadius="{StaticResource CardCornerRadius}"
                     Padding="8"
                     Width="238">
                 <StackPanel>
@@ -541,9 +541,9 @@
                AllowsTransparency="True"
                PopupAnimation="Fade">
             <Border Background="{StaticResource PopupSurfaceGradient}"
-                    BorderBrush="#3A5068"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
                     Padding="15"
                     Width="354"
                     MaxHeight="365">
@@ -551,35 +551,35 @@
                     <StackPanel>
                         <TextBlock x:Name="SettingsTitle" Text="تنظیمات" FontSize="17" FontWeight="Bold" Margin="0,0,0,14"/>
                         <TextBlock x:Name="LanguageLabel" Text="زبان برنامه" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="LanguageCombo" Height="38" Margin="0,0,0,10">
+                        <ComboBox x:Name="LanguageCombo" Height="40" Margin="0,0,0,10">
                             <ComboBoxItem Tag="fa" Content="فارسی"/>
                             <ComboBoxItem Tag="ckb" Content="کوردی سورانی"/>
                             <ComboBoxItem Tag="en" Content="English"/>
                             <ComboBoxItem Tag="ar" Content="العربية"/>
                         </ComboBox>
                         <TextBlock x:Name="TemperatureUnitLabel" Text="واحد دما" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="TemperatureUnitCombo" Height="38" Margin="0,0,0,10">
+                        <ComboBox x:Name="TemperatureUnitCombo" Height="40" Margin="0,0,0,10">
                             <ComboBoxItem Tag="c" Content="°C"/>
                             <ComboBoxItem Tag="f" Content="°F"/>
                         </ComboBox>
                         <TextBlock x:Name="WindUnitLabel" Text="واحد باد" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="WindUnitCombo" Height="38" Margin="0,0,0,10">
+                        <ComboBox x:Name="WindUnitCombo" Height="40" Margin="0,0,0,10">
                             <ComboBoxItem Tag="kmh" Content="km/h"/>
                             <ComboBoxItem Tag="ms" Content="m/s"/>
                             <ComboBoxItem Tag="mph" Content="mph"/>
                         </ComboBox>
                         <TextBlock x:Name="PrecipitationUnitLabel" Text="واحد بارش" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="PrecipitationUnitCombo" Height="38" Margin="0,0,0,10">
+                        <ComboBox x:Name="PrecipitationUnitCombo" Height="40" Margin="0,0,0,10">
                             <ComboBoxItem Tag="mm" Content="mm"/>
                             <ComboBoxItem Tag="inch" Content="inch"/>
                         </ComboBox>
                         <TextBlock x:Name="PressureUnitLabel" Text="واحد فشار" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="PressureUnitCombo" Height="38" Margin="0,0,0,10">
+                        <ComboBox x:Name="PressureUnitCombo" Height="40" Margin="0,0,0,10">
                             <ComboBoxItem Tag="hpa" Content="hPa"/>
                             <ComboBoxItem Tag="inhg" Content="inHg"/>
                         </ComboBox>
                         <TextBlock x:Name="RefreshIntervalLabel" Text="فاصله به‌روزرسانی" Foreground="{StaticResource TextMuted}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="RefreshIntervalCombo" Height="38" Margin="0,0,0,13">
+                        <ComboBox x:Name="RefreshIntervalCombo" Height="40" Margin="0,0,0,13">
                             <ComboBoxItem Tag="5" Content="5 minutes"/>
                             <ComboBoxItem Tag="10" Content="10 minutes"/>
                             <ComboBoxItem Tag="15" Content="15 minutes"/>
@@ -598,15 +598,15 @@
                AllowsTransparency="True"
                PopupAnimation="Fade">
             <Border Background="{StaticResource PopupSurfaceGradient}"
-                    BorderBrush="#3A5068"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
                     Padding="15"
-                    Width="354">
+                    Width="360">
                 <StackPanel>
                     <TextBlock x:Name="ManageCitiesTitle" Text="مدیریت شهرها" FontSize="17" FontWeight="Bold" Margin="0,0,0,12"/>
                     <ListBox x:Name="ManagedCityList"
-                             Background="#101B2A"
+                             Background="{StaticResource ControlBackground}"
                              Foreground="{StaticResource TextPrimary}"
                              BorderBrush="{StaticResource BorderBrushSoft}"
                              BorderThickness="1"
@@ -616,5 +616,106 @@
                 </StackPanel>
             </Border>
         </Popup>
+        
+        <Popup x:Name="AboutPopup"
+               PlacementTarget="{Binding ElementName=MenuButton}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="{StaticResource PopupSurfaceGradient}"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
+                    Padding="18"
+                    Width="360">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="42" Height="42"
+                                CornerRadius="{StaticResource IconCornerRadius}"
+                                Background="{StaticResource AccentGradient}">
+                            <TextBlock Text="Q" Foreground="#09232B" FontSize="25"
+                                       FontWeight="Bold" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AboutTitleText" Text="درباره قندیل"
+                                       Foreground="{StaticResource TextPrimary}"
+                                       FontSize="17" FontWeight="Bold"/>
+                            <TextBlock Text="QANDIL / WEATHER" Foreground="{StaticResource Accent}"
+                                       FontSize="9" FontWeight="Bold" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="AboutDescriptionText"
+                               Text="قندیل برای ویندوز"
+                               Foreground="{StaticResource TextMuted}"
+                               FontSize="12"
+                               LineHeight="21"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,13"/>
+                    <Border Background="{StaticResource ControlBackground}"
+                            BorderBrush="{StaticResource ControlBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            Padding="12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="AboutVersionLabel" Text="نسخه"
+                                           Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                                <TextBlock Text=": " Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                                <TextBlock x:Name="AboutVersionValue" Text="1.0.4"
+                                           Foreground="{StaticResource TextPrimary}" FontSize="11" FontWeight="Bold"/>
+                            </StackPanel>
+                            <TextBlock x:Name="AboutSourceText" Text="Open-Meteo · CAMS ENSEMBLE"
+                                       Foreground="{StaticResource Accent}" FontSize="11"
+                                       Margin="0,7,0,0"/>
+                            <TextBlock Foreground="{StaticResource TextMuted}" FontSize="10" Margin="0,3,0,0">
+                                <Hyperlink NavigateUri="https://open-meteo.com/"
+                                           RequestNavigate="SourceLink_RequestNavigate"
+                                           Foreground="{StaticResource AccentHoverBrush}">open-meteo.com</Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="AboutCloseButton" Content="بستن"
+                            Style="{StaticResource FlatButton}"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,13,0,0"
+                            Click="AboutCloseButton_Click"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="NoticePopup"
+               PlacementTarget="{Binding ElementName=MenuButton}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="{StaticResource PopupSurfaceGradient}"
+                    BorderBrush="{StaticResource PopupBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
+                    Padding="18"
+                    Width="350">
+                <StackPanel>
+                    <TextBlock x:Name="NoticeTitleText" Text="قندیل"
+                               Foreground="{StaticResource TextPrimary}"
+                               FontSize="16" FontWeight="Bold"/>
+                    <TextBlock x:Name="NoticeMessageText" Text=""
+                               Foreground="{StaticResource TextMuted}"
+                               FontSize="12" LineHeight="21"
+                               TextWrapping="Wrap" Margin="0,9,0,14"/>
+                    <Button x:Name="NoticeCloseButton" Content="بستن"
+                            Style="{StaticResource FlatButton}"
+                            HorizontalAlignment="Stretch"
+                            Click="NoticeCloseButton_Click"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+
     </Grid>
 </Window>
