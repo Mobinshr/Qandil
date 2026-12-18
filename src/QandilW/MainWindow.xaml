@@ -357,7 +357,7 @@
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimary}"/>
-                                <Border Background="#203D4A" CornerRadius="{StaticResource ListItemCornerRadius}" Padding="7,3" HorizontalAlignment="Left">
+                                <Border Background="{StaticResource AccentSoft}" CornerRadius="{StaticResource ListItemCornerRadius}" Padding="7,3" HorizontalAlignment="Left">
                                     <TextBlock Text="24H" FontSize="9" FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}"/>
                                 </Border>
                             </Grid>
@@ -448,7 +448,7 @@
                                     Width="46"
                                     Height="46"
                                     CornerRadius="{StaticResource IconCornerRadius}"
-                                    Background="#26394C"
+                                    Background="{StaticResource SurfaceSoft}"
                                     VerticalAlignment="Center">
                                 <TextBlock Text="☀️" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
@@ -600,9 +600,9 @@
             <Border Background="{StaticResource PopupSurfaceGradient}"
                     BorderBrush="{StaticResource PopupBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16"
+                    CornerRadius="{StaticResource PopupCornerRadius}"
                     Padding="15"
-                    Width="354">
+                    Width="360">
                 <StackPanel>
                     <TextBlock x:Name="ManageCitiesTitle" Text="مدیریت شهرها" FontSize="17" FontWeight="Bold" Margin="0,0,0,12"/>
                     <ListBox x:Name="ManagedCityList"
