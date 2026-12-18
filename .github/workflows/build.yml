@@ -193,10 +193,10 @@ jobs:
               !$_.draft -and
               !$_.prerelease -and
               $tag -match '^v\d+\.\d+\.\d+$' -and
-              ([version]$tag.Substring(1)) -lt $targetVersion -and
+              ([version]($tag.Substring(1))) -lt $targetVersion -and
               (@($assets | Where-Object { $_.name -eq "Qandil-W-$tag-win-x64-Setup.exe" }).Count -gt 0)
             } |
-            Sort-Object { [version]$_.tag_name.Substring(1) } |
+            Sort-Object { [version]($_.tag_name.Substring(1)) } |
             Select-Object -First 1
 
           if ($null -eq $baselineRelease) {
@@ -204,7 +204,7 @@ jobs:
           }
 
           $baselineTag = $baselineRelease.tag_name
-          $baselineVersion = [version]$baselineTag.Substring(1)
+          $baselineVersion = [version]($baselineTag.Substring(1))
           $baselineName = "Qandil-W-$baselineTag-win-x64-Setup.exe"
           $baselineAsset = $baselineRelease.assets |
             Where-Object { $_.name -eq $baselineName } |
@@ -218,7 +218,7 @@ jobs:
           $expectedBaselineHash = $Matches[1].ToLowerInvariant()
 
           $baselinePath = Join-Path $env:RUNNER_TEMP $baselineName
-          Invoke-WebRequest -Uri $baselineAsset.browser_download_url -Headers $headers -OutFile $baselinePath
+          Invoke-WebRequest -Uri $baselineAsset.browser_download_url -OutFile $baselinePath
           if (!(Test-Path $baselinePath)) { throw "The $baselineTag baseline installer was not downloaded." }
           $baselineHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($baselineHash -ne $expectedBaselineHash) {
