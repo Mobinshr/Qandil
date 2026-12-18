@@ -8,7 +8,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Padding="22" Spacing="16">
                 <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="14">
-                    <Grid ColumnSpacing="12">
+                    <Grid x:Name="HeaderGrid" ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.25*" />
                             <ColumnDefinition Width="1.05*" />
@@ -16,7 +16,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <StackPanel x:Name="BrandPanel" Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Width="46" Height="46" CornerRadius="15">
                                 <Image x:Name="BrandImage" Stretch="UniformToFill" />
                             </Border>
@@ -30,20 +30,23 @@
                                 <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <Grid Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
+                        <Grid x:Name="SearchPanel" Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="جست‌وجوی شهر" KeyDown="SearchBox_KeyDown" VerticalContentAlignment="Center" />
                             <Button x:Name="SearchButton" Grid.Column="1" Content="جست‌وجو" Click="SearchButton_Click" MinWidth="78" />
                         </Grid>
                         <Button x:Name="RefreshButton" Grid.Column="3" Content="↻" FontSize="22" Width="44" Height="42" Click="RefreshButton_Click" />
                         <Button x:Name="MenuButton" Grid.Column="4" Width="44" Height="42">
-                            <Grid Width="18" Height="18">
-                                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <Ellipse Grid.Row="0" Grid.Column="0" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
-                                <Ellipse Grid.Row="0" Grid.Column="1" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
-                                <Ellipse Grid.Row="1" Grid.Column="0" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
-                                <Ellipse Grid.Row="1" Grid.Column="1" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
+                            <Grid Width="20" Height="20">
+                                <Grid Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Ellipse Grid.Row="0" Grid.Column="0" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
+                                    <Ellipse Grid.Row="0" Grid.Column="1" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
+                                    <Ellipse Grid.Row="1" Grid.Column="0" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
+                                    <Ellipse Grid.Row="1" Grid.Column="1" Width="6" Height="6" Fill="{ThemeResource TextPrimaryBrush}" />
+                                </Grid>
+                                <Ellipse x:Name="UpdateAvailableDot" Width="8" Height="8" Fill="#22C55E" Stroke="{ThemeResource SurfaceBrush}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" />
                             </Grid>
                             <Button.Flyout>
                                 <MenuFlyout>
@@ -69,9 +72,9 @@
                     </StackPanel>
                 </Border>
 
-                <Grid ColumnSpacing="16">
+                <Grid x:Name="DashboardGrid" ColumnSpacing="16" RowSpacing="16">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="1.22*" /><ColumnDefinition Width="0.92*" /></Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Spacing="14">
+                    <StackPanel x:Name="MainDashboardPanel" Grid.Column="0" Spacing="14">
                         <Border Background="{StaticResource HeroGradientBrush}" BorderBrush="#397A83" BorderThickness="1" CornerRadius="24" Padding="22" MinHeight="258">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -126,7 +129,7 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Spacing="14">
+                    <StackPanel x:Name="SideDashboardPanel" Grid.Column="1" Spacing="14">
                         <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="17">
                             <StackPanel Spacing="12">
                                 <TextBlock x:Name="DailyTitleText" Text="پیش‌بینی هفت‌روزه" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
