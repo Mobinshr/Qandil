@@ -80,7 +80,7 @@
             </Border>
 
             <StackPanel Grid.Row="3" Margin="2,12,2,0">
-                <TextBlock x:Name="DetailsText" Text="رطوبت —  ·  باد —" Foreground="{StaticResource TextPrimary}" FontSize="11" Margin="0,0,0,5" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="DetailsText" Text="رطوبت —  ·  باد —" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,0,0,5" TextTrimming="CharacterEllipsis"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
