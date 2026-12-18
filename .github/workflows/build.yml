@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qandil-w-ci-\${{ github.repository }}
+  group: qandil-w-ci-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      app_version: \${{ steps.read-version.outputs.app_version }}
+      app_version: ${{ steps.read-version.outputs.app_version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -204,7 +204,7 @@ jobs:
 
       - name: Verify upgrade from the oldest retained stable WPF release
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
           $targetVersion = [version]$env:APP_VERSION
@@ -317,8 +317,8 @@ jobs:
       - name: Upload the single verified Windows Setup
         uses: actions/upload-artifact@v4
         with:
-          name: Qandil-W-v\${{ env.APP_VERSION }}-win-x64-Setup
-          path: artifacts/installer/Qandil-W-v\${{ env.APP_VERSION }}-win-x64-Setup.exe
+          name: Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup
+          path: artifacts/installer/Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup.exe
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -334,13 +334,13 @@ jobs:
       - name: Download the verified installer
         uses: actions/download-artifact@v4
         with:
-          name: Qandil-W-v\${{ needs.build-and-install-test.outputs.app_version }}-win-x64-Setup
+          name: Qandil-W-v${{ needs.build-and-install-test.outputs.app_version }}-win-x64-Setup
           path: artifacts/installer
 
       - name: Publish the official stable GitHub Release
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          APP_VERSION: \${{ needs.build-and-install-test.outputs.app_version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VERSION: ${{ needs.build-and-install-test.outputs.app_version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -368,7 +368,7 @@ jobs:
 
       - name: Retain the newest four stable Releases
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
