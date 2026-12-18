@@ -47,7 +47,7 @@
             <TextBlock Grid.Row="1"
                        x:Name="CityText"
                        Text="پیرانشهر"
-                       Foreground="#F1F5F9"
+                       Foreground="{StaticResource TextPrimary}"
                        FontSize="15"
                        FontWeight="Bold"
                        TextTrimming="CharacterEllipsis"
@@ -65,7 +65,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TemperatureText" Text="--°" Foreground="#FFFFFF" FontSize="42" FontWeight="Light"/>
+                        <TextBlock x:Name="TemperatureText" Text="--°" Foreground="{StaticResource TextPrimary}" FontSize="42" FontWeight="Light"/>
                         <TextBlock x:Name="ConditionText" Text="در حال دریافت اطلاعات..." Foreground="{StaticResource TextMuted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <Border Grid.Column="1"
