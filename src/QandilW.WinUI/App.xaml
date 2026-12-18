@@ -1,0 +1,51 @@
+<Application
+    x:Class="QandilW.WinUI.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F3F6FB" />
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F7F9FC" />
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#172536" />
+                    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E7F91" />
+                    <SolidColorBrush x:Key="BorderBrushSoft" Color="#E3EAF1" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#0E9F91" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DDF5F0" />
+                    <SolidColorBrush x:Key="ChartGridBrush" Color="#E6EDF3" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F3F6FB" />
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F7F9FC" />
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#172536" />
+                    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E7F91" />
+                    <SolidColorBrush x:Key="BorderBrushSoft" Color="#E3EAF1" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#0E9F91" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DDF5F0" />
+                    <SolidColorBrush x:Key="ChartGridBrush" Color="#E6EDF3" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#101923" />
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#182431" />
+                    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#1D2B39" />
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#ECF3F8" />
+                    <SolidColorBrush x:Key="TextMutedBrush" Color="#A8B8C7" />
+                    <SolidColorBrush x:Key="BorderBrushSoft" Color="#2A3A49" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#45CBB8" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E4847" />
+                    <SolidColorBrush x:Key="ChartGridBrush" Color="#2A3A49" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <LinearGradientBrush x:Key="HeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#18394F" Offset="0" />
+                <GradientStop Color="#246B6B" Offset="1" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
