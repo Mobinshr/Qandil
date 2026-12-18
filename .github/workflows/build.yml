@@ -172,24 +172,60 @@ jobs:
           if (Test-Path $installDir) { throw 'Qandil-W was not removed cleanly by its uninstaller.' }
           Write-Host 'The packaged installer, installed app and uninstaller all passed.'
 
-      - name: Verify in-place upgrade from stable 1.0.0 and preserve user data
+      - name: Verify in-place upgrade from the oldest retained stable release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $baselineVersion = [version]'1.0.0'
           $targetVersion = [version]$env:APP_VERSION
-          if ($targetVersion -le $baselineVersion) {
-            Write-Host "In-place upgrade test requires a version newer than $baselineVersion; skipping."
-            exit 0
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $releaseApi = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=20"
+          $releases = Invoke-RestMethod -Uri $releaseApi -Headers $headers -Method Get
+
+          $baselineRelease = $releases |
+            Where-Object {
+              $tag = $_.tag_name
+              $assets = $_.assets
+              !$_.draft -and
+              !$_.prerelease -and
+              $tag -match '^v\d+\.\d+\.\d+$' -and
+              ([version]($tag.Substring(1))) -lt $targetVersion -and
+              (@($assets | Where-Object { $_.name -eq "Qandil-W-$tag-win-x64-Setup.exe" }).Count -gt 0)
+            } |
+            Sort-Object { [version]($_.tag_name.Substring(1)) } |
+            Select-Object -First 1
+
+          if ($null -eq $baselineRelease) {
+            throw 'No older retained stable Release with a Qandil-W Setup installer is available for the in-place upgrade test.'
           }
 
-          $baselineName = 'Qandil-W-v1.0.0-win-x64-Setup.exe'
+          $baselineTag = $baselineRelease.tag_name
+          $baselineVersion = [version]($baselineTag.Substring(1))
+          $baselineName = "Qandil-W-$baselineTag-win-x64-Setup.exe"
+          $baselineAsset = $baselineRelease.assets |
+            Where-Object { $_.name -eq $baselineName } |
+            Select-Object -First 1
+          if ($null -eq $baselineAsset) { throw "The Setup asset for $baselineTag was not found." }
+
+          $expectedDigest = [string]$baselineAsset.digest
+          if ($expectedDigest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
+            throw "The retained baseline Release $baselineTag does not expose a valid SHA-256 digest."
+          }
+          $expectedBaselineHash = $Matches[1].ToLowerInvariant()
+
           $baselinePath = Join-Path $env:RUNNER_TEMP $baselineName
-          $baselineUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v1.0.0/$baselineName"
-          Invoke-WebRequest -Uri $baselineUrl -OutFile $baselinePath
-          if (!(Test-Path $baselinePath)) { throw 'The v1.0.0 baseline installer was not downloaded.' }
+          Invoke-WebRequest -Uri $baselineAsset.browser_download_url -OutFile $baselinePath
+          if (!(Test-Path $baselinePath)) { throw "The $baselineTag baseline installer was not downloaded." }
           $baselineHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expectedBaselineHash = '97d57159e73ad390d5ffddd01fbb12732c1d9b02b3eb35bf6ae22e6daec95b70'
-          if ($baselineHash -ne $expectedBaselineHash) { throw 'The v1.0.0 baseline installer SHA-256 did not match the published release.' }
+          if ($baselineHash -ne $expectedBaselineHash) {
+            throw "The $baselineTag baseline installer SHA-256 did not match the published Release digest."
+          }
+
+          Write-Host "Using oldest retained stable baseline $baselineTag for upgrade testing."
 
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
           $exe = Join-Path $installDir 'Qandil-W.exe'
@@ -197,7 +233,9 @@ jobs:
           if ($baselineInstall.ExitCode -ne 0) { throw "The baseline installer failed with exit code $($baselineInstall.ExitCode)." }
           if (!(Test-Path $exe)) { throw 'The baseline installer did not create the expected application path.' }
           $baselineAppVersion = [Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString(3)
-          if ($baselineAppVersion -ne '1.0.0') { throw "Expected baseline app version 1.0.0 but found $baselineAppVersion." }
+          if ($baselineAppVersion -ne $baselineVersion.ToString(3)) {
+            throw "Expected baseline app version $($baselineVersion.ToString(3)) but found $baselineAppVersion."
+          }
 
           $profileDir = Join-Path $env:APPDATA 'Qandil-W'
           New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
@@ -254,7 +292,7 @@ jobs:
           if (!(Test-Path $cachePath) -or (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHashBefore) {
             throw 'The uninstaller removed or modified the weather cache.'
           }
-          Write-Host "In-place upgrade from 1.0.0 to $env:APP_VERSION preserved the same install path, settings and weather cache."
+          Write-Host "In-place upgrade from $baselineTag to $env:APP_VERSION preserved the same install path, settings and weather cache."
 
       - name: Verify the project has no preview release workflow
         shell: pwsh
