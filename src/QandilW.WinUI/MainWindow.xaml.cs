@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Microsoft.UI.Text;
 using Windows.Foundation;
@@ -30,6 +32,7 @@ namespace QandilW.WinUI
         public MainWindow()
         {
             InitializeComponent();
+            BrandImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "qandil-android-launcher.webp")));
 
             _store = new SettingsStore();
             _settings = _store.Load();
@@ -252,6 +255,8 @@ namespace QandilW.WinUI
                 Child = row
             };
         }
+
+        private void TemperatureChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawTemperatureChart();
 
         private void DrawTemperatureChart()
         {
@@ -548,7 +553,7 @@ namespace QandilW.WinUI
                 Content = cityList,
                 PrimaryButtonText = Localization.Get(_settings.Language, "RemoveCity"),
                 CloseButtonText = Localization.Get(_settings.Language, "Close"),
-                DefaultButton = ContentDialogButton.Close,
+                DefaultButton = ContentDialogButton.None,
                 XamlRoot = PageRoot.XamlRoot
             };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -687,10 +692,13 @@ namespace QandilW.WinUI
             PressureLabel.Text = Localization.Get(language, "Pressure");
             AirQualityLabel.Text = Localization.Get(language, "AirQuality");
             HourlyTitleText.Text = Localization.Get(language, "Hourly");
+            HourlySubtitleText.Text = Localization.Get(language, "Next24Hours");
             DailyTitleText.Text = Localization.Get(language, "Weekly");
             SunriseLabel.Text = Localization.Get(language, "Sunrise");
+            SunDetailsTitleText.Text = Localization.Get(language, "SunDetails");
             SunsetLabel.Text = Localization.Get(language, "Sunset");
             TemperatureTrendTitle.Text = Localization.Get(language, "TemperatureTrend");
+            ChartSubtitleText.Text = Localization.Get(language, "ChartSubtitle");
             FooterText.Text = Localization.Get(language, "Source") + "   |   " +
                               Localization.Get(language, "Author");
             if (_snapshot != null)
