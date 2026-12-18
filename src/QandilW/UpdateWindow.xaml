@@ -39,9 +39,9 @@
             <TextBlock x:Name="StatusText" Text="Update available." Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,9,0,0"/>
         </StackPanel>
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Left">
-            <Button x:Name="DownloadButton" Content="Download update" Style="{StaticResource PrimaryButton}" Padding="16,10" Margin="0,0,9,0" Click="DownloadButton_Click"/>
-            <Button x:Name="InstallButton" Content="Install and restart" Padding="17,11" Margin="0,0,9,0" IsEnabled="False" Click="InstallButton_Click"/>
-            <Button x:Name="CloseButton" Content="Close" Padding="17,11" Click="CloseButton_Click"/>
+            <Button x:Name="DownloadButton" Content="Download update" Style="{StaticResource PrimaryButton}" Padding="14,10" Height="42" MinWidth="118" Margin="0,0,9,0" Click="DownloadButton_Click"/>
+            <Button x:Name="InstallButton" Content="Install and restart" Style="{StaticResource FlatButton}" Padding="14,10" Height="42" MinWidth="118" Margin="0,0,9,0" IsEnabled="False" Click="InstallButton_Click"/>
+            <Button x:Name="CloseButton" Content="Close" Style="{StaticResource FlatButton}" Padding="14,10" Height="42" MinWidth="92" Click="CloseButton_Click"/>
         </StackPanel>
     </Grid>
 </Window>
