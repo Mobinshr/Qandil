@@ -9,6 +9,8 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Windowing;
+using Windows.Graphics;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Microsoft.UI.Text;
@@ -32,6 +34,13 @@ namespace QandilW.WinUI
         public MainWindow()
         {
             InitializeComponent();
+            // WinUI 3 window dimensions are controlled through AppWindow.
+            if (AppWindow.Presenter is OverlappedPresenter presenter)
+            {
+                presenter.PreferredMinimumWidth = 760;
+                presenter.PreferredMinimumHeight = 520;
+            }
+            AppWindow.Resize(new SizeInt32(1140, 720));
             BrandImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "qandil-android-launcher.webp")));
 
             _store = new SettingsStore();
