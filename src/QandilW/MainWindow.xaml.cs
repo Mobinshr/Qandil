@@ -592,11 +592,9 @@ namespace QandilW
                     var key = result.Status == UpdateCheckStatus.NoOfficialRelease
                         ? "NoOfficialRelease"
                         : "NoUpdates";
-                    MessageBox.Show(this,
-                        Localization.Get(_settings.Language, key),
+                    ShowNotice(
                         Localization.Get(_settings.Language, "UpdateDialogTitle"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                        Localization.Get(_settings.Language, key));
                 }
             }
             catch (Exception updateError)
@@ -604,11 +602,9 @@ namespace QandilW
                 DiagnosticLogger.Warning("Automatic/manual update check failed.", updateError);
                 if (showInformation)
                 {
-                    MessageBox.Show(this,
-                        Localization.Get(_settings.Language, "UpdateCheckFailed"),
+                    ShowNotice(
                         Localization.Get(_settings.Language, "UpdateDialogTitle"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                        Localization.Get(_settings.Language, "UpdateCheckFailed"));
                 }
             }
             finally
@@ -649,15 +645,31 @@ namespace QandilW
         {
             MenuPopup.IsOpen = false;
             var assemblyVersion = typeof(MainWindow).Assembly.GetName().Version;
-            var versionText = assemblyVersion == null ? "—" : assemblyVersion.ToString(3);
-            MessageBox.Show(this,
-                Localization.Get(_settings.Language, "AboutText") + "\n" +
-                Localization.Get(_settings.Language, "Version") + ": " + versionText + "\n\n" +
-                Localization.Get(_settings.Language, "Source") + "\n" +
-                "https://open-meteo.com/",
-                Localization.Get(_settings.Language, "About"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            AboutTitleText.Text = Localization.Get(_settings.Language, "About");
+            AboutDescriptionText.Text = Localization.Get(_settings.Language, "AboutText");
+            AboutVersionLabel.Text = Localization.Get(_settings.Language, "Version");
+            AboutVersionValue.Text = assemblyVersion == null ? "—" : assemblyVersion.ToString(3);
+            AboutSourceText.Text = Localization.Get(_settings.Language, "Source");
+            AboutCloseButton.Content = Localization.Get(_settings.Language, "Close");
+            AboutPopup.IsOpen = true;
+        }
+
+        private void AboutCloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            AboutPopup.IsOpen = false;
+        }
+
+        private void NoticeCloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            NoticePopup.IsOpen = false;
+        }
+
+        private void ShowNotice(string title, string message)
+        {
+            NoticeTitleText.Text = title ?? Localization.Get(_settings.Language, "WindowTitle");
+            NoticeMessageText.Text = message ?? string.Empty;
+            NoticeCloseButton.Content = Localization.Get(_settings.Language, "Close");
+            NoticePopup.IsOpen = true;
         }
 
         private void RemoveCityButton_Click(object sender, RoutedEventArgs e)
