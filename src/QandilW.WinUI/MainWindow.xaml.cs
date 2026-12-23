@@ -849,8 +849,13 @@ namespace QandilW.WinUI
                         }
                     }
 
-                    // Keep the content and glyph alignment of interactive controls intact.
-                    if (child is ButtonBase || child is ComboBox || child is TextBox || child is ListView)
+                    // Keep button glyphs and ComboBox templates intact, but align editable text with the page.
+                    if (child is TextBox textBox)
+                    {
+                        textBox.TextAlignment = textAlignment;
+                        continue;
+                    }
+                    if (child is Button || child is ComboBox)
                         continue;
 
                     Visit(child);
