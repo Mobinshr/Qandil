@@ -66,6 +66,7 @@ namespace QandilW.WinUI
             PageRoot.Loaded += async (sender, args) =>
             {
                 ApplyResponsiveLayout();
+                ApplyDirectionalTextAlignment();
                 await RefreshWeatherAsync();
                 _ = CheckForUpdatesSilentlyAsync();
             };
@@ -205,6 +206,7 @@ namespace QandilW.WinUI
             InfoText.Text = Localization.Get(language, snapshot.IsCached ? "Cached" : "Ready");
             LastUpdatedText.Text = Localization.Get(language, "UpdatedAt") + " " +
                                    snapshot.FetchedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
+            ApplyDirectionalTextAlignment();
             DrawTemperatureChart();
         }
 
@@ -781,6 +783,7 @@ namespace QandilW.WinUI
             TemperatureTrendTitle.Text = Localization.Get(language, "TemperatureTrend");
             ChartSubtitleText.Text = Localization.Get(language, "ChartSubtitle");
             BuildFooterLinks(language);
+            ApplyDirectionalTextAlignment();
             if (_snapshot != null)
                 ApplyWeather(_snapshot);
         }
@@ -818,9 +821,53 @@ namespace QandilW.WinUI
             });
         }
 
+        private void ApplyDirectionalTextAlignment()
+        {
+            var isRightToLeft = PageRoot.FlowDirection == FlowDirection.RightToLeft;
+            var textAlignment = isRightToLeft ? TextAlignment.Right : TextAlignment.Left;
+            var horizontalAlignment = isRightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+
+            void Visit(DependencyObject parent)
+            {
+                var count = VisualTreeHelper.GetChildrenCount(parent);
+                for (var index = 0; index < count; index++)
+                {
+                    var child = VisualTreeHelper.GetChild(parent, index);
+                    if (child is TextBlock textBlock)
+                    {
+                        if (textBlock.HorizontalAlignment == HorizontalAlignment.Center ||
+                            textBlock.TextAlignment == TextAlignment.Center)
+                        {
+                            textBlock.TextAlignment = TextAlignment.Center;
+                        }
+                        else
+                        {
+                            textBlock.TextAlignment = textAlignment;
+                            if (textBlock.HorizontalAlignment == HorizontalAlignment.Left ||
+                                textBlock.HorizontalAlignment == HorizontalAlignment.Right)
+                                textBlock.HorizontalAlignment = horizontalAlignment;
+                        }
+                    }
+
+                    // Keep button glyphs and ComboBox templates intact, but align editable text with the page.
+                    if (child is TextBox textBox)
+                    {
+                        textBox.TextAlignment = textAlignment;
+                        continue;
+                    }
+                    if (child is Button || child is ComboBox)
+                        continue;
+
+                    Visit(child);
+                }
+            }
+
+            Visit(PageRoot);
+        }
+
         private void ApplyResponsiveLayout()
         {
-            var compact = PageRoot.ActualWidth > 0 && PageRoot.ActualWidth < 940;
+            var compact = PageRoot.ActualWidth > 0 && PageRoot.ActualWidth < 1040;
             if (compact == _compactLayout &&
                 HeaderGrid.ColumnDefinitions.Count == (compact ? 3 : 5) &&
                 DashboardGrid.ColumnDefinitions.Count == (compact ? 1 : 2))
@@ -886,8 +933,8 @@ namespace QandilW.WinUI
             }
             else
             {
-                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.22, GridUnitType.Star) });
-                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.92, GridUnitType.Star) });
+                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                DashboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 Grid.SetColumn(MainDashboardPanel, 0);
                 Grid.SetRow(MainDashboardPanel, 0);
                 Grid.SetColumn(SideDashboardPanel, 1);

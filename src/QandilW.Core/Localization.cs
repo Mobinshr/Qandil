@@ -11,7 +11,7 @@ namespace QandilW
             {
                 ["fa"] = new Dictionary<string, string>
                 {
-                    ["WindowTitle"]="قندیل | آب‌وهوا",
+                    ["WindowTitle"]="قندیل",
                     ["Brand"]="قندیل",
                     ["Search"]="جست‌وجوی شهر",
                     ["SearchButton"]="جست‌وجو",
@@ -85,7 +85,7 @@ namespace QandilW
                 },
                 ["en"] = new Dictionary<string, string>
                 {
-                    ["WindowTitle"]="Qandil | Weather",
+                    ["WindowTitle"]="Qandil",
                     ["Brand"]="Qandil",
                     ["Search"]="Search city",
                     ["SearchButton"]="Search",
@@ -159,7 +159,7 @@ namespace QandilW
                 },
                 ["ar"] = new Dictionary<string, string>
                 {
-                    ["WindowTitle"]="قنديل | الطقس",
+                    ["WindowTitle"]="قنديل",
                     ["Brand"]="قنديل",
                     ["Search"]="ابحث عن مدينة",
                     ["SearchButton"]="بحث",
@@ -233,7 +233,7 @@ namespace QandilW
                 },
                 ["ckb"] = new Dictionary<string, string>
                 {
-                    ["WindowTitle"]="قەندیل | کەشوهەوا",
+                    ["WindowTitle"]="قەندیل",
                     ["Brand"]="قەندیل",
                     ["Search"]="گەڕان بۆ شار",
                     ["SearchButton"]="گەڕان",

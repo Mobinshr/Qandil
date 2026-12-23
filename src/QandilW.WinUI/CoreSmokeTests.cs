@@ -9,7 +9,7 @@ namespace QandilW.WinUI
     {
         public static int Run()
         {
-            var root = Path.Combine(Path.GetTempPath(), "Qandil-W-winui-smoke-" + Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(Path.GetTempPath(), "Qandil-winui-smoke-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try
             {
@@ -56,15 +56,18 @@ namespace QandilW.WinUI
                     "Chart title is missing from English localization.");
                 Assert(Localization.IsRightToLeft("fa") && !Localization.IsRightToLeft("en"),
                     "Right-to-left layout detection failed.");
+                Assert(Localization.Get("fa", "WindowTitle") == "قندیل" &&
+                       Localization.Get("en", "WindowTitle") == "Qandil",
+                    "The app title still contains a legacy or descriptive suffix.");
                 Assert(Localization.Condition(95, true).Icon == "⛈️",
                     "Thunderstorm icon mapping failed.");
 
-                var updateJson = "{\"tag_name\":\"v2.0.1\",\"name\":\"Qandil-W 2.0.1\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil-W/releases/tag/v2.0.1\",\"body\":\"Maintenance\",\"assets\":[{\"name\":\"Qandil-W-v2.0.1-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil-W/releases/download/v2.0.1/Qandil-W-v2.0.1-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
+                var updateJson = "{\"tag_name\":\"v2.0.1\",\"name\":\"Qandil 2.0.1\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil/releases/tag/v2.0.1\",\"body\":\"Maintenance\",\"assets\":[{\"name\":\"Qandil-v2.0.1-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil/releases/download/v2.0.1/Qandil-v2.0.1-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
                 var update = UpdateService.ParseLatestReleaseJson(updateJson, new Version(2, 0, 0));
                 Assert(update.Status == UpdateCheckStatus.UpdateAvailable &&
                        update.Release.Version == new Version(2, 0, 1),
                     "The updater did not detect a newer official release.");
-                Assert(update.Release.AssetName == "Qandil-W-v2.0.1-win-x64-Setup.exe",
+                Assert(update.Release.AssetName == "Qandil-v2.0.1-win-x64-Setup.exe",
                     "The updater selected an unexpected installer.");
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })

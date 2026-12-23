@@ -31,8 +31,8 @@ namespace QandilW
 
     public sealed class UpdateService
     {
-        private const string Repository = "Mobinshr/Qandil-W";
-        private const string LatestReleaseApi = "https://api.github.com/repos/Mobinshr/Qandil-W/releases/latest";
+        private const string Repository = "Mobinshr/Qandil";
+        private const string LatestReleaseApi = "https://api.github.com/repos/Mobinshr/Qandil/releases/latest";
         private static readonly HttpClient ApiClient = CreateClient(TimeSpan.FromSeconds(25));
         private static readonly HttpClient DownloadClient = CreateClient(TimeSpan.FromMinutes(8));
 
@@ -40,7 +40,7 @@ namespace QandilW
         {
             var client = new HttpClient();
             client.Timeout = timeout;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Qandil-W-Updater");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Qandil-Updater");
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2026-03-10");
             return client;
@@ -81,7 +81,7 @@ namespace QandilW
             if (releaseVersion <= currentVersion)
                 return new UpdateCheckResult { Status = UpdateCheckStatus.UpToDate };
 
-            var expectedName = "Qandil-W-v" + releaseVersion + "-win-x64-Setup.exe";
+            var expectedName = "Qandil-v" + releaseVersion + "-win-x64-Setup.exe";
             var assets = root["assets"] as JArray ?? new JArray();
             JObject selected = null;
             foreach (var token in assets)
@@ -98,7 +98,7 @@ namespace QandilW
                 assetUri.Scheme != Uri.UriSchemeHttps ||
                 !string.Equals(assetUri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
                 !assetUri.AbsolutePath.StartsWith("/" + Repository + "/releases/download/", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("The update URL is not an official Qandil-W release asset.");
+                throw new InvalidDataException("The update URL is not an official Qandil release asset.");
 
             var releaseUrl = (string)root["html_url"];
             Uri releaseUri;
@@ -106,7 +106,7 @@ namespace QandilW
                 releaseUri.Scheme != Uri.UriSchemeHttps ||
                 !string.Equals(releaseUri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
                 !releaseUri.AbsolutePath.StartsWith("/" + Repository + "/releases/tag/", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("The release page URL is not an official Qandil-W release.");
+                throw new InvalidDataException("The release page URL is not an official Qandil release.");
 
             long size;
             if (!long.TryParse(Convert.ToString(selected["size"], CultureInfo.InvariantCulture), NumberStyles.Integer,
@@ -123,7 +123,7 @@ namespace QandilW
                 Release = new UpdateReleaseInfo
                 {
                     Version = releaseVersion, TagName = tag,
-                    Title = (string)root["name"] ?? ("Qandil-W " + releaseVersion),
+                    Title = (string)root["name"] ?? ("Qandil " + releaseVersion),
                     Notes = (string)root["body"] ?? "",
                     ReleasePageUrl = releaseUrl, AssetName = expectedName, AssetUrl = assetUrl,
                     AssetSize = size, Sha256Digest = string.IsNullOrWhiteSpace(digest) ? null : digest.Substring(7)
@@ -195,11 +195,17 @@ namespace QandilW
             if (string.IsNullOrWhiteSpace(applicationPath))
                 throw new ArgumentException("Application path is required.", "applicationPath");
 
+            var applicationDirectory = Path.GetDirectoryName(applicationPath);
+            if (string.IsNullOrWhiteSpace(applicationDirectory))
+                throw new ArgumentException("Application directory could not be resolved.", "applicationPath");
+            // The updater may be running from Qandil-W.exe before the branding migration.
+            // Reopen the new Qandil.exe after the in-place installer has replaced the old files.
+            var nextApplicationPath = Path.Combine(applicationDirectory, "Qandil.exe");
             var logPath = Path.Combine(Path.GetDirectoryName(installerPath), "update-install.log");
             var script =
                 "$ErrorActionPreference = 'Stop'\r\n" +
                 "$installer = " + PowerShellLiteral(installerPath) + "\r\n" +
-                "$application = " + PowerShellLiteral(applicationPath) + "\r\n" +
+                "$application = " + PowerShellLiteral(nextApplicationPath) + "\r\n" +
                 "$log = " + PowerShellLiteral(logPath) + "\r\n" +
                 "Start-Sleep -Seconds 3\r\n" +
                 "try {\r\n" +
