@@ -52,6 +52,9 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 ; Remove files from the previous WPF build when upgrading to WinUI 3.
 ; User data is stored in %APPDATA% and is intentionally not touched.
 [InstallDelete]
+; Remove the previous visible product shortcuts during the W-to-Qandil name migration.
+Type: files; Name: "{autoprograms}\Qandil-W.lnk"
+Type: files; Name: "{autodesktop}\Qandil-W.lnk"
 Type: filesandordirs; Name: "{app}\*"
 
 [Files]
