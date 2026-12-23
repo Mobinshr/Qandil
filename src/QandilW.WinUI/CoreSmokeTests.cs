@@ -56,6 +56,9 @@ namespace QandilW.WinUI
                     "Chart title is missing from English localization.");
                 Assert(Localization.IsRightToLeft("fa") && !Localization.IsRightToLeft("en"),
                     "Right-to-left layout detection failed.");
+                Assert(Localization.Get("fa", "WindowTitle") == "قندیل" &&
+                       Localization.Get("en", "WindowTitle") == "Qandil",
+                    "The app title still contains a legacy or descriptive suffix.");
                 Assert(Localization.Condition(95, true).Icon == "⛈️",
                     "Thunderstorm icon mapping failed.");
 
