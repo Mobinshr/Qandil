@@ -3,13 +3,13 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>QandilW</RootNamespace>
     <AssemblyName>QandilW.Core</AssemblyName>
-    <Version>2.0.0</Version>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
+    <Version>2.0.2</Version>
+    <AssemblyVersion>2.0.2.0</AssemblyVersion>
+    <FileVersion>2.0.2.0</FileVersion>
     <Company>mobin</Company>
-    <Product>Qandil-W</Product>
+    <Product>Qandil</Product>
     <Copyright>Copyright © mobin</Copyright>
-    <Description>Shared weather, localization, settings and update services for Qandil-W</Description>
+    <Description>Shared weather, localization, settings and update services for Qandil</Description>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
