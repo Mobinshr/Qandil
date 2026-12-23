@@ -40,7 +40,7 @@ namespace QandilW.WinUI
                 catch (Exception ex)
                 {
                     File.WriteAllText(
-                        Path.Combine(Path.GetTempPath(), "Qandil-W-smoke-test-error.txt"),
+                        Path.Combine(Path.GetTempPath(), "Qandil-smoke-test-error.txt"),
                         ex.ToString());
                 }
                 Environment.Exit(exitCode);
