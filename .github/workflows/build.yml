@@ -188,6 +188,7 @@ jobs:
               if ($gui.HasExited) { throw "Installed Qandil exited during GUI startup with code $($gui.ExitCode)." }
             } while ($gui.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
             if ($gui.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Qandil did not create its main WinUI window.' }
+            if ($gui.MainWindowTitle -match 'Qandil-W') { throw 'The installed window title still contains the legacy -W suffix.' }
             Write-Host "Qandil WinUI window opened: $($gui.MainWindowTitle)"
           }
           finally {
