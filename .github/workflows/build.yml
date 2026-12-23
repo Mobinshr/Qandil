@@ -1,4 +1,4 @@
-name: Build and verify Qandil-W
+name: Build and verify Qandil
 
 on:
   push:
@@ -57,7 +57,7 @@ jobs:
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "app_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "ASSEMBLY_VERSION=$assemblyVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          Write-Host "Building Qandil-W WinUI 3 version $version"
+          Write-Host "Building Qandil WinUI 3 version $version"
 
       - name: Generate the Android-based Windows icons
         shell: pwsh
@@ -69,7 +69,7 @@ jobs:
             'src/QandilW.WinUI/Assets/Qandil-W.ico'
           )
           foreach ($icon in $icons) {
-            if (!(Test-Path $icon)) { throw "Required Qandil-W icon was not generated: $icon" }
+            if (!(Test-Path $icon)) { throw "Required Qandil icon was not generated: $icon" }
           }
 
       - name: Download and verify Microsoft Visual C++ Redistributable
@@ -94,8 +94,8 @@ jobs:
           dotnet publish 'src/QandilW.WinUI/QandilW.WinUI.csproj' --configuration Release --runtime win-x64 --self-contained true --output 'artifacts/publish' -p:Version="$env:APP_VERSION" -p:AssemblyVersion="$env:ASSEMBLY_VERSION" -p:FileVersion="$env:ASSEMBLY_VERSION" -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -p:PublishSingleFile=false
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE." }
 
-          $exe = 'artifacts/publish/Qandil-W.exe'
-          $assembly = 'artifacts/publish/Qandil-W.dll'
+          $exe = 'artifacts/publish/Qandil.exe'
+          $assembly = 'artifacts/publish/Qandil.dll'
           $core = 'artifacts/publish/QandilW.Core.dll'
           foreach ($required in @($exe, $assembly, $core)) {
             if (!(Test-Path $required)) { throw "A required WinUI publish output is missing: $required" }
@@ -111,14 +111,14 @@ jobs:
       - name: Run offline parser, cache, settings and updater smoke tests
         shell: pwsh
         run: |
-          $exe = (Resolve-Path 'artifacts/publish/Qandil-W.exe').Path
+          $exe = (Resolve-Path 'artifacts/publish/Qandil.exe').Path
           $process = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru -Wait
           if ($process.ExitCode -ne 0) {
-            $log = Join-Path $env:TEMP 'Qandil-W-smoke-test-error.txt'
+            $log = Join-Path $env:TEMP 'Qandil-smoke-test-error.txt'
             if (Test-Path $log) { Get-Content $log -Raw | Write-Host }
-            throw "Qandil-W offline smoke tests failed with exit code $($process.ExitCode)."
+            throw "Qandil offline smoke tests failed with exit code $($process.ExitCode)."
           }
-          Write-Host 'Qandil-W WinUI shared-core smoke tests passed.'
+          Write-Host 'Qandil WinUI shared-core smoke tests passed.'
 
       - name: Install Inno Setup
         shell: pwsh
@@ -158,26 +158,26 @@ jobs:
           New-Item -ItemType Directory -Path $output -Force | Out-Null
           & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$source" "/DOutputDir=$output" "/DIconFile=$icon" "/DVCRedistFile=$redist" 'Installer/Qandil-W.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
-          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setupName = "Qandil-v$env:APP_VERSION-win-x64-Setup.exe"
           $setup = Join-Path $output $setupName
-          if (!(Test-Path $setup)) { throw 'The Qandil-W Setup installer was not produced.' }
+          if (!(Test-Path $setup)) { throw 'The Qandil Setup installer was not produced.' }
           if ((Get-Item $setup).Length -lt 5000000) { throw 'The Setup installer is unexpectedly small.' }
           Write-Host "Created $setup ($((Get-Item $setup).Length) bytes)."
 
       - name: Install, launch and uninstall the packaged application
         shell: pwsh
         run: |
-          $setupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $setupName = "Qandil-v$env:APP_VERSION-win-x64-Setup.exe"
           $setup = (Resolve-Path (Join-Path 'artifacts/installer' $setupName)).Path
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
-          $exe = Join-Path $installDir 'Qandil-W.exe'
+          $exe = Join-Path $installDir 'Qandil.exe'
           $installer = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Setup failed with exit code $($installer.ExitCode)." }
-          if (!(Test-Path $exe)) { throw 'Setup did not install Qandil-W.exe in the expected folder.' }
-          if (!(Test-Path (Join-Path $installDir 'Qandil-W.dll'))) { throw 'The WinUI app assembly was not installed.' }
+          if (!(Test-Path $exe)) { throw 'Setup did not install Qandil.exe in the expected folder.' }
+          if (!(Test-Path (Join-Path $installDir 'Qandil.dll'))) { throw 'The WinUI app assembly was not installed.' }
 
           $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru -Wait
-          if ($smoke.ExitCode -ne 0) { throw "Installed Qandil-W smoke test failed with exit code $($smoke.ExitCode)." }
+          if ($smoke.ExitCode -ne 0) { throw "Installed Qandil smoke test failed with exit code $($smoke.ExitCode)." }
 
           $gui = Start-Process -FilePath $exe -PassThru
           try {
@@ -185,10 +185,10 @@ jobs:
             do {
               Start-Sleep -Seconds 1
               $gui.Refresh()
-              if ($gui.HasExited) { throw "Installed Qandil-W exited during GUI startup with code $($gui.ExitCode)." }
+              if ($gui.HasExited) { throw "Installed Qandil exited during GUI startup with code $($gui.ExitCode)." }
             } while ($gui.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
-            if ($gui.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Qandil-W did not create its main WinUI window.' }
-            Write-Host "Qandil-W WinUI window opened: $($gui.MainWindowTitle)"
+            if ($gui.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Qandil did not create its main WinUI window.' }
+            Write-Host "Qandil WinUI window opened: $($gui.MainWindowTitle)"
           }
           finally {
             $gui.Refresh()
@@ -199,7 +199,7 @@ jobs:
           if ($null -eq $uninstaller) { throw 'The uninstaller was not installed.' }
           $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Uninstall failed with exit code $($remove.ExitCode)." }
-          if (Test-Path $installDir) { throw 'Qandil-W was not removed cleanly by its uninstaller.' }
+          if (Test-Path $installDir) { throw 'Qandil was not removed cleanly by its uninstaller.' }
           Write-Host 'Fresh install, CLI smoke test, GUI launch and uninstall all passed.'
 
       - name: Verify upgrade from the oldest retained stable WPF release
@@ -221,7 +221,7 @@ jobs:
               !$_.draft -and !$_.prerelease -and
               $tag -match '^v\d+\.\d+\.\d+$' -and
               ([version]($tag.Substring(1))) -lt $targetVersion -and
-              (@($_.assets | Where-Object { $_.name -eq "Qandil-W-$tag-win-x64-Setup.exe" }).Count -gt 0)
+              (@($_.assets | Where-Object { $_.name -eq "Qandil-$tag-win-x64-Setup.exe" -or $_.name -eq "Qandil-W-$tag-win-x64-Setup.exe" }).Count -gt 0)
             } |
             Sort-Object { [version]($_.tag_name.Substring(1)) } |
             Select-Object -First 1
@@ -231,7 +231,11 @@ jobs:
 
           $baselineTag = $baselineRelease.tag_name
           $baselineVersion = [version]($baselineTag.Substring(1))
-          $baselineName = "Qandil-W-$baselineTag-win-x64-Setup.exe"
+          $baselineName = if (@($baselineRelease.assets | Where-Object { $_.name -eq "Qandil-$baselineTag-win-x64-Setup.exe" }).Count -gt 0) {
+            "Qandil-$baselineTag-win-x64-Setup.exe"
+          } else {
+            "Qandil-W-$baselineTag-win-x64-Setup.exe"
+          }
           $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq $baselineName } | Select-Object -First 1
           $expectedDigest = [string]$baselineAsset.digest
           if ($expectedDigest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
@@ -245,11 +249,20 @@ jobs:
           Write-Host "Using oldest retained stable baseline $baselineTag."
 
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
-          $exe = Join-Path $installDir 'Qandil-W.exe'
+          $exe = Join-Path $installDir 'Qandil.exe'
           $baselineInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
           if ($baselineInstall.ExitCode -ne 0) { throw "Baseline setup failed with exit code $($baselineInstall.ExitCode)." }
           if (!(Test-Path $exe)) { throw 'The WPF baseline did not create the expected installation path.' }
-          $baselineBinary = if (Test-Path (Join-Path $installDir 'Qandil-W.dll')) { Join-Path $installDir 'Qandil-W.dll' } else { $exe }
+          $legacyBaselineExe = Join-Path $installDir 'Qandil-W.exe'
+          $baselineExe = if (Test-Path $legacyBaselineExe) { $legacyBaselineExe } else { $exe }
+          if (!(Test-Path $baselineExe)) { throw 'The WPF baseline did not create the expected installation path.' }
+          $baselineBinary = if (Test-Path (Join-Path $installDir 'Qandil.dll')) {
+            Join-Path $installDir 'Qandil.dll'
+          } elseif (Test-Path (Join-Path $installDir 'Qandil-W.dll')) {
+            Join-Path $installDir 'Qandil-W.dll'
+          } else {
+            $baselineExe
+          }
           $baselineAppVersion = [Reflection.AssemblyName]::GetAssemblyName($baselineBinary).Version.ToString(3)
           if ($baselineAppVersion -ne $baselineVersion.ToString(3)) {
             throw "Expected WPF baseline $($baselineVersion.ToString(3)) but found $baselineAppVersion."
@@ -283,14 +296,14 @@ jobs:
           $settingsHashBefore = (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash
           $cacheHashBefore = (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash
 
-          $currentSetupName = "Qandil-W-v$env:APP_VERSION-win-x64-Setup.exe"
+          $currentSetupName = "Qandil-v$env:APP_VERSION-win-x64-Setup.exe"
           $currentSetup = (Resolve-Path (Join-Path 'artifacts/installer' $currentSetupName)).Path
           $upgrade = Start-Process -FilePath $currentSetup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') -Wait -PassThru
           if ($upgrade.ExitCode -ne 0) { throw "In-place upgrade failed with exit code $($upgrade.ExitCode)." }
-          if (!(Test-Path $exe) -or !(Test-Path (Join-Path $installDir 'Qandil-W.dll'))) {
+          if (!(Test-Path $exe) -or !(Test-Path (Join-Path $installDir 'Qandil.dll'))) {
             throw 'The WinUI upgrade did not replace the legacy WPF application.'
           }
-          $upgradedBinary = Join-Path $installDir 'Qandil-W.dll'
+          $upgradedBinary = Join-Path $installDir 'Qandil.dll'
           $upgradedAppVersion = [Reflection.AssemblyName]::GetAssemblyName($upgradedBinary).Version.ToString(3)
           if ($upgradedAppVersion -ne $env:APP_VERSION) { throw "Expected WinUI version $env:APP_VERSION but found $upgradedAppVersion." }
           if ((Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHashBefore) { throw 'User settings changed during the WPF-to-WinUI upgrade.' }
@@ -324,8 +337,8 @@ jobs:
       - name: Upload the single verified Windows Setup
         uses: actions/upload-artifact@v4
         with:
-          name: Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup
-          path: artifacts/installer/Qandil-W-v${{ env.APP_VERSION }}-win-x64-Setup.exe
+          name: Qandil-v${{ env.APP_VERSION }}-win-x64-Setup
+          path: artifacts/installer/Qandil-v${{ env.APP_VERSION }}-win-x64-Setup.exe
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -341,7 +354,7 @@ jobs:
       - name: Download the verified installer
         uses: actions/download-artifact@v4
         with:
-          name: Qandil-W-v${{ needs.build-and-install-test.outputs.app_version }}-win-x64-Setup
+          name: Qandil-v${{ needs.build-and-install-test.outputs.app_version }}-win-x64-Setup
           path: artifacts/installer
 
       - name: Publish the official stable GitHub Release
@@ -356,7 +369,7 @@ jobs:
             echo "Refusing unexpected tag $GITHUB_REF_NAME; expected $expected_tag." >&2
             exit 1
           fi
-          setup_name="Qandil-W-v$APP_VERSION-win-x64-Setup.exe"
+          setup_name="Qandil-v$APP_VERSION-win-x64-Setup.exe"
           setup_path="artifacts/installer/$setup_name"
           test -f "$setup_path"
           size="$(stat -c '%s' "$setup_path")"
@@ -370,7 +383,7 @@ jobs:
           elif gh release view "$expected_tag" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
             gh release upload "$expected_tag" "$setup_path" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$expected_tag" "$setup_path" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Qandil-W $APP_VERSION" --generate-notes
+            gh release create "$expected_tag" "$setup_path" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Qandil $APP_VERSION" --generate-notes
           fi
 
       - name: Retain the newest four stable Releases
