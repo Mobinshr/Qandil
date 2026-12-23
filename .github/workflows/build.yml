@@ -252,7 +252,6 @@ jobs:
           $exe = Join-Path $installDir 'Qandil.exe'
           $baselineInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
           if ($baselineInstall.ExitCode -ne 0) { throw "Baseline setup failed with exit code $($baselineInstall.ExitCode)." }
-          if (!(Test-Path $exe)) { throw 'The WPF baseline did not create the expected installation path.' }
           $legacyBaselineExe = Join-Path $installDir 'Qandil-W.exe'
           $baselineExe = if (Test-Path $legacyBaselineExe) { $legacyBaselineExe } else { $exe }
           if (!(Test-Path $baselineExe)) { throw 'The WPF baseline did not create the expected installation path.' }
