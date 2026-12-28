@@ -61,7 +61,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="UpdateBannerBorder" AutomationProperties.AutomationId="Qandil.UpdateBanner" AutomationProperties.AccessibilityView="Control" Visibility="Collapsed" Background="{ThemeResource SurfaceAltBrush}" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
+                <Border x:Name="UpdateBannerBorder" Visibility="Collapsed" Background="{ThemeResource SurfaceAltBrush}" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
                     <Grid ColumnSpacing="10" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -71,7 +71,7 @@
                         </Grid.ColumnDefinitions>
                         <Ellipse x:Name="UpdateBannerStatusDot" Width="10" Height="10" Fill="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock x:Name="UpdateBannerTitleText" AutomationProperties.AutomationId="Qandil.UpdateBanner.Title" Text="نسخهٔ جدید قندیل در دسترس است" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="UpdateBannerTitleText" AutomationProperties.AutomationId="Qandil.UpdateBanner.Title" AutomationProperties.AccessibilityView="Control" Text="نسخهٔ جدید قندیل در دسترس است" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" TextWrapping="Wrap" />
                             <TextBlock x:Name="UpdateBannerMessageText" Text="برای دریافت نسخهٔ جدید از دکمهٔ این نوار استفاده کن." FontSize="11" Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button x:Name="UpdateBannerActionButton" AutomationProperties.AutomationId="Qandil.UpdateBanner.Action" Grid.Column="2" Content="دریافت به‌روزرسانی" Click="UpdateBannerAction_Click" MinWidth="116" Padding="12,7" VerticalAlignment="Center" />
