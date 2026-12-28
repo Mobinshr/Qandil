@@ -355,8 +355,6 @@ namespace QandilW.WinUI
         }
 
         private void TemperatureChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawTemperatureChart();
-
-        private void TemperatureChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawTemperatureChart();
         private void RainTrendCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawRainProbabilityChart();
         private void AirQualityBarCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawAirQualityIndicator();
         private void SunPathCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSolarPath();
