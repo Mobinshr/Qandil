@@ -245,7 +245,7 @@ namespace QandilW
                 "  'Update installed and Qandil restarted.' | Out-File -FilePath $log -Append -Encoding utf8\r\n" +
                 "} catch {\r\n" +
                 "  ($_ | Out-String) | Out-File -FilePath $log -Append -Encoding utf8\r\n" +
-                "  if (Test-Path -LiteralPath $application) { Start-Process -FilePath $application }\r\n" +
+                "  if (Test-Path -LiteralPath $application) { Start-Process -FilePath $application -ArgumentList '--update-install-failed' }\r\n" +
                 "} finally {\r\n" +
                 "  Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue\r\n" +
                 "}\r\n";
