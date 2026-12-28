@@ -434,7 +434,8 @@ jobs:
 
           foreach ($scenario in @(
             @{ Argument = '--update-banner-smoke-test'; Name = 'available' },
-            @{ Argument = '--update-banner-error-smoke-test'; Name = 'retry' }
+            @{ Argument = '--update-banner-error-smoke-test'; Name = 'retry' },
+            @{ Argument = '--update-install-error-smoke-test'; Name = 'install-error' }
           )) {
             $app = Start-Process -FilePath $exe -ArgumentList $scenario.Argument -PassThru
             try {
