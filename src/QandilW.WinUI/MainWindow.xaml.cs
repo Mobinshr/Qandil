@@ -37,6 +37,8 @@ namespace QandilW.WinUI
         private bool _compactLayout;
         private UpdateReleaseInfo _availableUpdate;
         private bool _updateCheckFailed;
+        private bool _updateOperationInProgress;
+        private Task<UpdateCheckResult> _startupUpdateCheckTask;
         private DispatcherQueueTimer _sunTimer;
 
         public MainWindow()
@@ -83,6 +85,19 @@ namespace QandilW.WinUI
             {
                 ApplyResponsiveLayout();
                 ApplyDirectionalTextAlignment();
+
+                var commandLine = Environment.GetCommandLineArgs();
+                if (commandLine.Any(value => string.Equals(value, "--update-banner-smoke-test", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ShowUpdateAvailableBanner(new UpdateReleaseInfo { Version = new Version(99, 0, 0) });
+                    return;
+                }
+                if (commandLine.Any(value => string.Equals(value, "--update-banner-error-smoke-test", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ShowUpdateCheckErrorBanner();
+                    return;
+                }
+
                 _ = CheckForUpdatesSilentlyAsync();
                 await RefreshWeatherAsync();
             };
@@ -1114,33 +1129,61 @@ namespace QandilW.WinUI
 
         private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
         {
-            InfoText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
-            _availableUpdate = null;
-            _updateCheckFailed = false;
-            UpdateBannerBorder.Visibility = Visibility.Visible;
-            UpdateBannerBorder.BorderBrush = GetBrush("AccentBrush");
-            UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
-            UpdateBannerMessageText.Text = "";
+            await RunUpdateFlowAsync(null);
+        }
+
+        private async void UpdateBannerAction_Click(object sender, RoutedEventArgs e)
+        {
+            // Reuse the already validated startup release; do not make a duplicate GitHub request.
+            await RunUpdateFlowAsync(_availableUpdate);
+        }
+
+        private async Task RunUpdateFlowAsync(UpdateReleaseInfo knownRelease)
+        {
+            if (_updateOperationInProgress)
+                return;
+
+            _updateOperationInProgress = true;
+            UpdateMenuItem.IsEnabled = false;
             UpdateBannerActionButton.IsEnabled = false;
 
-            UpdateReleaseInfo release = null;
-            var downloadStarted = false;
+            var release = knownRelease;
+            var stage = "check";
             try
             {
-                var check = await _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
-                if (check.Status == UpdateCheckStatus.NoOfficialRelease ||
-                    check.Status == UpdateCheckStatus.UpToDate)
+                if (release == null)
                 {
-                    HideUpdateBanner();
-                    await ShowMessageAsync(
-                        Localization.Get(_settings.Language, "UpdateDialogTitle"),
-                        Localization.Get(_settings.Language,
-                            check.Status == UpdateCheckStatus.UpToDate ? "NoUpdates" : "NoOfficialRelease"));
-                    return;
+                    InfoText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
+                    UpdateBannerBorder.Visibility = Visibility.Visible;
+                    UpdateBannerBorder.BorderBrush = GetBrush("AccentBrush");
+                    UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
+                    UpdateBannerMessageText.Text = "";
+                    UpdateAvailableDot.Visibility = Visibility.Collapsed;
+
+                    var pendingStartupCheck = _startupUpdateCheckTask;
+                    var check = pendingStartupCheck != null && !pendingStartupCheck.IsCompleted
+                        ? await pendingStartupCheck
+                        : await _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
+
+                    if (check.Status == UpdateCheckStatus.NoOfficialRelease ||
+                        check.Status == UpdateCheckStatus.UpToDate)
+                    {
+                        HideUpdateBanner();
+                        await ShowMessageAsync(
+                            Localization.Get(_settings.Language, "UpdateDialogTitle"),
+                            Localization.Get(_settings.Language,
+                                check.Status == UpdateCheckStatus.UpToDate ? "NoUpdates" : "NoOfficialRelease"));
+                        return;
+                    }
+
+                    release = check.Release;
                 }
 
-                release = check.Release;
+                if (release == null)
+                    throw new InvalidDataException("The update service returned an empty release.");
+
                 ShowUpdateAvailableBanner(release);
+
                 var content = new StackPanel { Spacing = 8, MinWidth = 370 };
                 content.Children.Add(new TextBlock
                 {
@@ -1170,7 +1213,7 @@ namespace QandilW.WinUI
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                     return;
 
-                downloadStarted = true;
+                stage = "download";
                 InfoText.Text = Localization.Get(_settings.Language, "DownloadingUpdate");
                 UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "DownloadingUpdate");
                 UpdateBannerActionButton.IsEnabled = false;
@@ -1186,31 +1229,49 @@ namespace QandilW.WinUI
                         UpdateBannerMessageText.Text = progressText;
                     });
                 });
+
                 var installerPath = await _updateService.DownloadInstallerAsync(release, progress, default);
+                stage = "launch";
+                UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "InstallingUpdate");
+                UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "InstallingUpdate");
+                InfoText.Text = Localization.Get(_settings.Language, "InstallingUpdate");
                 UpdateService.LaunchInstallerAndRestart(installerPath, Environment.ProcessPath);
                 Close();
             }
             catch (Exception ex)
             {
-                DiagnosticLogger.Warning("The in-app WinUI update flow failed.", ex);
-                var errorKey = downloadStarted ? "UpdateDownloadFailed" : "UpdateCheckFailed";
-                if (downloadStarted && release != null)
+                DiagnosticLogger.Warning("The in-app WinUI update flow failed during " + stage + ".", ex);
+                var errorKey = stage switch
+                {
+                    "download" => "UpdateDownloadFailed",
+                    "launch" => "UpdateInstallFailed",
+                    _ => "UpdateCheckFailed"
+                };
+
+                if (stage == "check" || release == null)
+                {
+                    ShowUpdateCheckErrorBanner();
+                }
+                else
                 {
                     ShowUpdateAvailableBanner(release);
                     UpdateBannerMessageText.Text = Localization.Get(_settings.Language, errorKey);
                 }
-                else
-                {
-                    ShowUpdateCheckErrorBanner();
-                }
+
                 await ShowMessageAsync(
                     Localization.Get(_settings.Language, "UpdateDialogTitle"),
                     Localization.Get(_settings.Language, errorKey) + "\n" + ex.Message);
             }
             finally
             {
+                _updateOperationInProgress = false;
+                UpdateMenuItem.IsEnabled = true;
                 if (UpdateBannerBorder.Visibility == Visibility.Visible)
+                {
                     UpdateBannerActionButton.IsEnabled = true;
+                    if (_availableUpdate != null)
+                        UpdateBannerActionButton.Content = Localization.Get(_settings.Language, "DownloadUpdate");
+                }
             }
         }
 
@@ -1237,7 +1298,7 @@ namespace QandilW.WinUI
             UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "LatestVersion") + ": " +
                 release.Version + " · " + Localization.Get(_settings.Language, "UpdateAvailableHint");
             UpdateBannerActionButton.Content = Localization.Get(_settings.Language, "DownloadUpdate");
-            UpdateBannerActionButton.IsEnabled = true;
+            UpdateBannerActionButton.IsEnabled = !_updateOperationInProgress;
             UpdateAvailableDot.Visibility = Visibility.Visible;
             ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "UpdateAvailableHint"));
         }
@@ -1253,7 +1314,7 @@ namespace QandilW.WinUI
             UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "UpdateCheckFailed");
             UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "UpdateCheckRetryHint");
             UpdateBannerActionButton.Content = Localization.Get(_settings.Language, "CheckUpdates");
-            UpdateBannerActionButton.IsEnabled = true;
+            UpdateBannerActionButton.IsEnabled = !_updateOperationInProgress;
             UpdateAvailableDot.Visibility = Visibility.Collapsed;
             ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "CheckUpdates"));
         }
@@ -1581,7 +1642,8 @@ namespace QandilW.WinUI
 
             try
             {
-                var result = await _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
+                _startupUpdateCheckTask = _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
+                var result = await _startupUpdateCheckTask;
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     if (result.Status == UpdateCheckStatus.UpdateAvailable)
