@@ -334,28 +334,66 @@ jobs:
           }
           Write-Host "Verified WPF $baselineTag to WinUI $env:APP_VERSION upgrade, including settings and cache retention."
 
-      - name: Verify in-place update from Qandil 2.0.2 to 2.1.0
+      - name: Verify in-place update from the latest retained stable release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
+          $targetVersion = [version]$env:APP_VERSION
           $headers = @{ Accept = 'application/vnd.github+json'; Authorization = "Bearer $env:GITHUB_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
-          $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/v2.0.2"
-          $baselineRelease = Invoke-RestMethod -Uri $releaseUrl -Headers $headers -Method Get
-          if ($baselineRelease.draft -or $baselineRelease.prerelease) { throw 'Qandil 2.0.2 is not a stable release.' }
-          $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq 'Qandil-v2.0.2-win-x64-Setup.exe' } | Select-Object -First 1
-          if ($null -eq $baselineAsset) { throw 'Qandil 2.0.2 Windows installer is missing.' }
-          $baselinePath = Join-Path $env:RUNNER_TEMP 'Qandil-v2.0.2-win-x64-Setup.exe'
+          $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=20"
+          $releases = Invoke-RestMethod -Uri $releaseUrl -Headers $headers -Method Get
+          $baselineRelease = $releases |
+            Where-Object {
+              $tag = $_.tag_name
+              !$_.draft -and !$_.prerelease -and
+              $tag -match '^v\d+\.\d+\.\d+$' -and
+              ([version]($tag.Substring(1))) -lt $targetVersion -and
+              (@($_.assets | Where-Object {
+                $_.name -eq "Qandil-$tag-win-x64-Setup.exe" -or
+                $_.name -eq "Qandil-W-$tag-win-x64-Setup.exe"
+              }).Count -gt 0)
+            } |
+            Sort-Object { [version]($_.tag_name.Substring(1)) } -Descending |
+            Select-Object -First 1
+          if ($null -eq $baselineRelease) {
+            throw "No older retained stable Setup release is available for $env:APP_VERSION."
+          }
+
+          $baselineTag = $baselineRelease.tag_name
+          $baselineName = if (@($baselineRelease.assets | Where-Object { $_.name -eq "Qandil-$baselineTag-win-x64-Setup.exe" }).Count -gt 0) {
+            "Qandil-$baselineTag-win-x64-Setup.exe"
+          } else {
+            "Qandil-W-$baselineTag-win-x64-Setup.exe"
+          }
+          $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq $baselineName } | Select-Object -First 1
+          if ($null -eq $baselineAsset) { throw "The selected baseline $baselineTag has no Windows Setup asset." }
+          if ([string]$baselineAsset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
+            throw "The selected baseline $baselineTag has no valid SHA-256 digest."
+          }
+          $expectedHash = $Matches[1].ToLowerInvariant()
+          $baselinePath = Join-Path $env:RUNNER_TEMP $baselineName
           Invoke-WebRequest -Uri $baselineAsset.browser_download_url -OutFile $baselinePath
-          $baselineHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($baselineAsset.digest -and $baselineAsset.digest -ne "sha256:$baselineHash") { throw 'Qandil 2.0.2 installer digest mismatch.' }
+          $actualHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "The $baselineTag Setup SHA-256 is invalid." }
+          Write-Host "Using latest retained stable baseline $baselineTag."
+
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
           $oldInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
-          if ($oldInstall.ExitCode -ne 0) { throw "Qandil 2.0.2 install failed: $($oldInstall.ExitCode)." }
-          $oldAssembly = Join-Path $installDir 'Qandil.dll'
-          if (!(Test-Path $oldAssembly)) { throw 'Qandil 2.0.2 did not install Qandil.dll.' }
-          $oldVersion = [Reflection.AssemblyName]::GetAssemblyName($oldAssembly).Version.ToString(3)
-          if ($oldVersion -ne '2.0.2') { throw "Expected Qandil 2.0.2 but found $oldVersion." }
+          if ($oldInstall.ExitCode -ne 0) { throw "Baseline setup $baselineTag failed with exit code $($oldInstall.ExitCode)." }
+
+          $oldBinary = @(
+            (Join-Path $installDir 'Qandil.dll'),
+            (Join-Path $installDir 'Qandil-W.dll'),
+            (Join-Path $installDir 'Qandil.exe'),
+            (Join-Path $installDir 'Qandil-W.exe')
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$oldBinary) { throw "The baseline $baselineTag did not install a recognizable Qandil binary." }
+          $oldVersion = [Reflection.AssemblyName]::GetAssemblyName($oldBinary).Version.ToString(3)
+          if ($oldVersion -ne $baselineTag.Substring(1)) {
+            throw "Expected baseline $($baselineTag.Substring(1)) but found $oldVersion."
+          }
+
           $profileDir = Join-Path $env:APPDATA 'Qandil-W'
           New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
           $settingsPath = Join-Path $profileDir 'settings.json'
@@ -364,18 +402,68 @@ jobs:
           '{"regression":"preserve-cache"}' | Set-Content -Path $cachePath -Encoding utf8
           $settingsHash = (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash
           $cacheHash = (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash
-          $newSetup = (Resolve-Path "artifacts/installer/Qandil-v$env:APP_VERSION-win-x64-Setup.exe").Path
+
+          $newSetupName = "Qandil-v$env:APP_VERSION-win-x64-Setup.exe"
+          $newSetup = (Resolve-Path (Join-Path 'artifacts/installer' $newSetupName)).Path
           $upgrade = Start-Process -FilePath $newSetup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') -Wait -PassThru
-          if ($upgrade.ExitCode -ne 0) { throw "Update from 2.0.2 failed: $($upgrade.ExitCode)." }
+          if ($upgrade.ExitCode -ne 0) { throw "In-place update from $baselineTag failed with exit code $($upgrade.ExitCode)." }
+
           $newAssembly = Join-Path $installDir 'Qandil.dll'
           if (!(Test-Path $newAssembly)) { throw 'The updated Qandil assembly is missing.' }
           $newVersion = [Reflection.AssemblyName]::GetAssemblyName($newAssembly).Version.ToString(3)
           if ($newVersion -ne $env:APP_VERSION) { throw "Expected $env:APP_VERSION after update but found $newVersion." }
           if ((Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHash) { throw 'The update changed user settings.' }
           if ((Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHash) { throw 'The update changed user cache.' }
+
           $smoke = Start-Process -FilePath (Join-Path $installDir 'Qandil.exe') -ArgumentList '--smoke-test' -PassThru -Wait
-          if ($smoke.ExitCode -ne 0) { throw "Updated app smoke test failed: $($smoke.ExitCode)." }
-          Write-Host "Verified the 2.0.2 to $env:APP_VERSION in-place update with settings and cache preserved."
+          if ($smoke.ExitCode -ne 0) { throw "Updated app smoke test failed with exit code $($smoke.ExitCode)." }
+          Write-Host "Verified latest retained stable $baselineTag to $env:APP_VERSION in-place upgrade with settings and cache preserved."
+
+      - name: Verify update banner rendering and retry state with Windows UI Automation
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
+          $exe = Join-Path $installDir 'Qandil.exe'
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          $treeScope = [System.Windows.Automation.TreeScope]::Children
+          $descendants = [System.Windows.Automation.TreeScope]::Descendants
+          $automationId = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
+          $processIdProperty = [System.Windows.Automation.AutomationElement]::ProcessIdProperty
+
+          foreach ($scenario in @(
+            @{ Argument = '--update-banner-smoke-test'; Name = 'available' },
+            @{ Argument = '--update-banner-error-smoke-test'; Name = 'retry' }
+          )) {
+            $app = Start-Process -FilePath $exe -ArgumentList $scenario.Argument -PassThru
+            try {
+              $deadline = (Get-Date).AddSeconds(25)
+              $window = $null
+              do {
+                Start-Sleep -Milliseconds 500
+                $condition = [System.Windows.Automation.PropertyCondition]::new($processIdProperty, [int]$app.Id)
+                $window = $root.FindFirst($treeScope, $condition)
+                $app.Refresh()
+              } while ($null -eq $window -and !$app.HasExited -and (Get-Date) -lt $deadline)
+              if ($null -eq $window) { throw "Qandil $($scenario.Name) banner test did not create an accessible window." }
+
+              $bannerCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner')
+              $actionCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner.Action')
+              $banner = $window.FindFirst($descendants, $bannerCondition)
+              $action = $window.FindFirst($descendants, $actionCondition)
+              if ($null -eq $banner -or $banner.Current.IsOffscreen) { throw "The $($scenario.Name) update banner is not visible." }
+              if ($null -eq $action -or !$action.Current.IsEnabled -or [string]::IsNullOrWhiteSpace($action.Current.Name)) {
+                throw "The $($scenario.Name) update banner action is missing, disabled or unnamed."
+              }
+              Write-Host "Verified visible $($scenario.Name) update banner and enabled action: $($action.Current.Name)"
+            }
+            finally {
+              $app.Refresh()
+              if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+            }
+          }
+
       - name: Upload the single verified Windows Setup
         uses: actions/upload-artifact@v4
         with:
