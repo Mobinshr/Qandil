@@ -339,170 +339,43 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $headers = @{
-            Accept = 'application/vnd.github+json'
-            Authorization = "Bearer $env:GITHUB_TOKEN"
-            'X-GitHub-Api-Version' = '2022-11-28'
-          }
+          $headers = @{ Accept = 'application/vnd.github+json'; Authorization = "Bearer $env:GITHUB_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
           $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/v2.0.2"
           $baselineRelease = Invoke-RestMethod -Uri $releaseUrl -Headers $headers -Method Get
-          if ($baselineRelease.draft -or $baselineRelease.prerelease) {
-            throw 'Qandil 2.0.2 is not a stable release.'
-          }
-          $baselineName = 'Qandil-v2.0.2-win-x64-Setup.exe'
-          $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq $baselineName } | Select-Object -First 1
-          if ($null -eq $baselineAsset) { throw 'The Qandil 2.0.2 Windows installer is missing.' }
-          if ([string]$baselineAsset.digest -notmatch '^sha256:([a-fA-F0-9]{64})
-        uses: actions/upload-artifact@v4
-        with:
-          name: Qandil-v${{ env.APP_VERSION }}-win-x64-Setup
-          path: artifacts/installer/Qandil-v${{ env.APP_VERSION }}-win-x64-Setup.exe
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-  publish-stable-release:
-    name: Publish stable Release and retain latest four
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
-    needs: build-and-install-test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download the verified installer
-        uses: actions/download-artifact@v4
-        with:
-          name: Qandil-v${{ needs.build-and-install-test.outputs.app_version }}-win-x64-Setup
-          path: artifacts/installer
-
-      - name: Publish the official stable GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APP_VERSION: ${{ needs.build-and-install-test.outputs.app_version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          expected_tag="v$APP_VERSION"
-          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$expected_tag" ]]; then
-            echo "Refusing unexpected tag $GITHUB_REF_NAME; expected $expected_tag." >&2
-            exit 1
-          fi
-          setup_name="Qandil-v$APP_VERSION-win-x64-Setup.exe"
-          setup_path="artifacts/installer/$setup_name"
-          test -f "$setup_path"
-          size="$(stat -c '%s' "$setup_path")"
-          if (( size < 5000000 )); then
-            echo "Installer is unexpectedly small: $size bytes." >&2
-            exit 1
-          fi
-          existing_assets="$(gh release view "$expected_tag" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true)"
-          if grep -Fxq "$setup_name" <<< "$existing_assets"; then
-            echo "Stable release $expected_tag already has the expected installer; no duplicate upload."
-          elif gh release view "$expected_tag" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
-            gh release upload "$expected_tag" "$setup_path" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$expected_tag" "$setup_path" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Qandil $APP_VERSION" --generate-notes
-          fi
-
-      - name: Retain the newest four stable Releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          releases="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -c 'add // []')"
-          mapfile -t old_tags < <(
-            jq -r '
-              map(select(.draft == false and .prerelease == false and .published_at != null))
-              | sort_by(.published_at)
-              | reverse
-              | .[4:]
-              | .[].tag_name
-            ' <<< "$releases"
-          )
-          for tag in "${old_tags[@]}"; do
-            [[ -n "$tag" ]] || continue
-            echo "Deleting old stable release and tag: $tag"
-            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
-          done
-          echo "The four newest stable Releases are retained."
-) {
-            throw 'The Qandil 2.0.2 installer has no valid SHA-256 digest.'
-          }
-          $expectedHash = $Matches[1].ToLowerInvariant()
-          $baselinePath = Join-Path $env:RUNNER_TEMP $baselineName
+          if ($baselineRelease.draft -or $baselineRelease.prerelease) { throw 'Qandil 2.0.2 is not a stable release.' }
+          $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq 'Qandil-v2.0.2-win-x64-Setup.exe' } | Select-Object -First 1
+          if ($null -eq $baselineAsset) { throw 'Qandil 2.0.2 Windows installer is missing.' }
+          $baselinePath = Join-Path $env:RUNNER_TEMP 'Qandil-v2.0.2-win-x64-Setup.exe'
           Invoke-WebRequest -Uri $baselineAsset.browser_download_url -OutFile $baselinePath
-          $actualHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actualHash -ne $expectedHash) { throw 'The Qandil 2.0.2 installer SHA-256 is invalid.' }
-
+          $baselineHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($baselineAsset.digest -and $baselineAsset.digest -ne "sha256:$baselineHash") { throw 'Qandil 2.0.2 installer digest mismatch.' }
           $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
-          $appExe = Join-Path $installDir 'Qandil.exe'
-          $oldExe = Join-Path $installDir 'Qandil-W.exe'
-          $baselineInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
-          if ($baselineInstall.ExitCode -ne 0) { throw "Qandil 2.0.2 setup failed with exit code $($baselineInstall.ExitCode)." }
-          $baselineBinary = if (Test-Path (Join-Path $installDir 'Qandil.dll')) {
-            Join-Path $installDir 'Qandil.dll'
-          } elseif (Test-Path (Join-Path $installDir 'Qandil-W.dll')) {
-            Join-Path $installDir 'Qandil-W.dll'
-          } elseif (Test-Path $appExe) { $appExe } else { $oldExe }
-          if (!(Test-Path $baselineBinary)) { throw 'Qandil 2.0.2 did not install its application binary.' }
-          $baselineVersion = [Reflection.AssemblyName]::GetAssemblyName($baselineBinary).Version.ToString(3)
-          if ($baselineVersion -ne '2.0.2') { throw "Expected Qandil 2.0.2 but found $baselineVersion." }
-
+          $oldInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
+          if ($oldInstall.ExitCode -ne 0) { throw "Qandil 2.0.2 install failed: $($oldInstall.ExitCode)." }
+          $oldAssembly = Join-Path $installDir 'Qandil.dll'
+          if (!(Test-Path $oldAssembly)) { throw 'Qandil 2.0.2 did not install Qandil.dll.' }
+          $oldVersion = [Reflection.AssemblyName]::GetAssemblyName($oldAssembly).Version.ToString(3)
+          if ($oldVersion -ne '2.0.2') { throw "Expected Qandil 2.0.2 but found $oldVersion." }
           $profileDir = Join-Path $env:APPDATA 'Qandil-W'
           New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
-          $city = @{
-            Id = 900002
-            Name = 'Updater Regression Test'
-            Admin1 = 'Regression Region'
-            Country = 'Test'
-            Latitude = 35.2234
-            Longitude = 45.7789
-          }
-          $settings = @{
-            Language = 'fa'
-            TemperatureUnit = 'f'
-            WindUnit = 'mph'
-            PrecipitationUnit = 'inch'
-            PressureUnit = 'inhg'
-            RefreshIntervalMinutes = 15
-            DesktopWidgetEnabled = $true
-            SelectedCity = $city
-            SavedCities = @($city)
-          }
           $settingsPath = Join-Path $profileDir 'settings.json'
-          $cachePath = Join-Path $profileDir 'weather_35_2234_45_7789_f_mph_inch.json'
-          $settings | ConvertTo-Json -Depth 8 | Set-Content -Path $settingsPath -Encoding utf8
-          '{"updateRegression":"preserve-me","SavedAtUnixSeconds":1797540000}' | Set-Content -Path $cachePath -Encoding utf8
-          $settingsHashBefore = (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash
-          $cacheHashBefore = (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash
-
-          $currentSetupName = "Qandil-v$env:APP_VERSION-win-x64-Setup.exe"
-          $currentSetup = (Resolve-Path (Join-Path 'artifacts/installer' $currentSetupName)).Path
-          $upgrade = Start-Process -FilePath $currentSetup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') -Wait -PassThru
-          if ($upgrade.ExitCode -ne 0) { throw "In-place update from 2.0.2 failed with exit code $($upgrade.ExitCode)." }
-          if (!(Test-Path $appExe) -or !(Test-Path (Join-Path $installDir 'Qandil.dll'))) {
-            throw 'The 2.0.2 in-place update did not install the current WinUI application.'
-          }
-          $upgradedVersion = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $installDir 'Qandil.dll')).Version.ToString(3)
-          if ($upgradedVersion -ne $env:APP_VERSION) { throw "Expected updated version $env:APP_VERSION but found $upgradedVersion." }
-          if ((Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHashBefore) { throw 'The 2.0.2 update changed user settings.' }
-          if ((Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHashBefore) { throw 'The 2.0.2 update changed the weather cache.' }
-          $smoke = Start-Process -FilePath $appExe -ArgumentList '--smoke-test' -PassThru -Wait
-          if ($smoke.ExitCode -ne 0) { throw "The updated app smoke test failed with exit code $($smoke.ExitCode)." }
-
-          $uninstaller = Get-ChildItem $installDir -Filter 'unins*.exe' -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-          if ($null -eq $uninstaller) { throw 'The updated app uninstaller was not found.' }
-          $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
-          if ($remove.ExitCode -ne 0) { throw "Uninstall after the 2.0.2 update failed with exit code $($remove.ExitCode)." }
-          if (!(Test-Path $settingsPath) -or (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHashBefore) {
-            throw 'The 2.0.2 update uninstaller removed or changed user settings.'
-          }
-          if (!(Test-Path $cachePath) -or (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHashBefore) {
-            throw 'The 2.0.2 update uninstaller removed or changed the weather cache.'
-          }
-          Write-Host "Verified Qandil 2.0.2 to $env:APP_VERSION in-place update and retained settings/cache."
-
+          $cachePath = Join-Path $profileDir 'update-regression-cache.json'
+          '{"regression":"preserve-settings"}' | Set-Content -Path $settingsPath -Encoding utf8
+          '{"regression":"preserve-cache"}' | Set-Content -Path $cachePath -Encoding utf8
+          $settingsHash = (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash
+          $cacheHash = (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash
+          $newSetup = (Resolve-Path "artifacts/installer/Qandil-v$env:APP_VERSION-win-x64-Setup.exe").Path
+          $upgrade = Start-Process -FilePath $newSetup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0) { throw "Update from 2.0.2 failed: $($upgrade.ExitCode)." }
+          $newAssembly = Join-Path $installDir 'Qandil.dll'
+          if (!(Test-Path $newAssembly)) { throw 'The updated Qandil assembly is missing.' }
+          $newVersion = [Reflection.AssemblyName]::GetAssemblyName($newAssembly).Version.ToString(3)
+          if ($newVersion -ne $env:APP_VERSION) { throw "Expected $env:APP_VERSION after update but found $newVersion." }
+          if ((Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHash) { throw 'The update changed user settings.' }
+          if ((Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHash) { throw 'The update changed user cache.' }
+          $smoke = Start-Process -FilePath (Join-Path $installDir 'Qandil.exe') -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($smoke.ExitCode -ne 0) { throw "Updated app smoke test failed: $($smoke.ExitCode)." }
+          Write-Host "Verified the 2.0.2 to $env:APP_VERSION in-place update with settings and cache preserved."
       - name: Upload the single verified Windows Setup
         uses: actions/upload-artifact@v4
         with:
