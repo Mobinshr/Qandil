@@ -81,13 +81,45 @@ namespace QandilW.WinUI
                 Assert(Localization.Condition(95, true).Icon == "⛈️",
                     "Thunderstorm icon mapping failed.");
 
-                var updateJson = "{\"tag_name\":\"v2.1.0\",\"name\":\"Qandil 2.1.0\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil/releases/tag/v2.1.0\",\"body\":\"Update banner fix\",\"assets\":[{\"name\":\"Qandil-v2.1.0-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil/releases/download/v2.1.0/Qandil-v2.1.0-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
-                var update = UpdateService.ParseLatestReleaseJson(updateJson, new Version(2, 0, 2));
+                var currentVersion = UpdateService.GetCurrentVersion();
+                var versionText = currentVersion.ToString(3);
+                var previousVersion = new Version(
+                    currentVersion.Major,
+                    currentVersion.Minor,
+                    Math.Max(0, currentVersion.Build - 1));
+                var assetName = "Qandil-v" + versionText + "-win-x64-Setup.exe";
+                var releasePage = "https://github.com/Mobinshr/Qandil/releases/tag/v" + versionText;
+                var assetUrl = "https://github.com/Mobinshr/Qandil/releases/download/v" +
+                    versionText + "/" + assetName;
+                var digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+                var updateJson = "{\"tag_name\":\"v" + versionText +
+                    "\",\"name\":\"Qandil " + versionText +
+                    "\",\"draft\":false,\"prerelease\":false,\"html_url\":\"" +
+                    releasePage + "\",\"body\":\"Update banner fix\",\"assets\":[{\"name\":\"" +
+                    assetName + "\",\"browser_download_url\":\"" + assetUrl +
+                    "\",\"size\":12000000,\"digest\":\"" + digest + "\"}]}";
+                var update = UpdateService.ParseLatestReleaseJson(updateJson, previousVersion);
                 Assert(update.Status == UpdateCheckStatus.UpdateAvailable &&
-                       update.Release.Version == new Version(2, 1, 0),
-                    "The updater did not detect Qandil 2.1.0 from version 2.0.2.");
-                Assert(update.Release.AssetName == "Qandil-v2.1.0-win-x64-Setup.exe",
-                    "The updater selected an unexpected 2.1.0 installer.");
+                       update.Release.Version == currentVersion,
+                    "The updater did not detect the current build from the previous patch version.");
+                Assert(update.Release.AssetName == assetName,
+                    "The updater selected an unexpected installer.");
+                Assert(UpdateService.ParseLatestReleaseJson(updateJson, currentVersion).Status == UpdateCheckStatus.UpToDate,
+                    "The updater did not recognize an installation already at the latest version.");
+                Assert(UpdateService.ParseLatestReleaseJson(
+                    updateJson.Replace("\"draft\":false", "\"draft\":true"),
+                    previousVersion).Status == UpdateCheckStatus.NoOfficialRelease,
+                    "Draft releases must not be offered as updates.");
+                Assert(UpdateService.ParseLatestReleaseJson(
+                    updateJson.Replace("\"prerelease\":false", "\"prerelease\":true"),
+                    previousVersion).Status == UpdateCheckStatus.NoOfficialRelease,
+                    "Prereleases must not be offered as updates.");
+                var untrustedAssetJson = updateJson.Replace(
+                    "https://github.com/Mobinshr/Qandil/releases/download/",
+                    "https://example.com/Mobinshr/Qandil/releases/download/");
+                AssertThrows<InvalidDataException>(
+                    () => UpdateService.ParseLatestReleaseJson(untrustedAssetJson, previousVersion),
+                    "The updater accepted a non-GitHub installer URL.");
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                 {
@@ -102,6 +134,10 @@ namespace QandilW.WinUI
                         "The update banner text is missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateCheckRetryHint")),
                         "The update retry text is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "InstallingUpdate")),
+                        "The update-installing text is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateInstallFailed")),
+                        "The update-install failure text is missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "ThemeSystem")),
                         "Theme options are missing: " + language);
                 }
@@ -148,6 +184,14 @@ namespace QandilW.WinUI
             builder.Append("\"sunset\":[\"2026-12-17T16:45\",\"2026-12-18T16:45\"],");
             builder.Append("\"precipitation_sum\":[2.4,0]}}");
             return builder.ToString();
+        }
+
+        private static void AssertThrows<TException>(Action action, string message)
+            where TException : Exception
+        {
+            try { action(); }
+            catch (TException) { return; }
+            throw new InvalidOperationException(message);
         }
 
         private static void Assert(bool condition, string message)
