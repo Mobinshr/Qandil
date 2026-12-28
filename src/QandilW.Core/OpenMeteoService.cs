@@ -211,6 +211,7 @@ namespace QandilW
                 WeatherCode = Integer(current, "weather_code", -1),
                 IsDay = Integer(current, "is_day", 1) == 1,
                 CurrentTime = Text(current, "time"),
+                UtcOffsetSeconds = (int)Number(root, "utc_offset_seconds", 0),
                 AirQuality = airQuality,
                 FetchedAt = DateTime.Now
             };

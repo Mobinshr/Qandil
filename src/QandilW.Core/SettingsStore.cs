@@ -63,8 +63,16 @@ namespace QandilW
                 if (settings.RefreshIntervalMinutes != 5 &&
                     settings.RefreshIntervalMinutes != 10 &&
                     settings.RefreshIntervalMinutes != 15 &&
-                    settings.RefreshIntervalMinutes != 30)
+                    settings.RefreshIntervalMinutes != 30 &&
+                    settings.RefreshIntervalMinutes != 60)
                     settings.RefreshIntervalMinutes = 5;
+
+                if (!new[] { "system", "light", "dark" }.Contains(settings.ThemeMode))
+                    settings.ThemeMode = "system";
+                if (!new[] { "comfortable", "compact" }.Contains(settings.DashboardDensity))
+                    settings.DashboardDensity = "comfortable";
+                if (settings.ChartRangeHours != 12 && settings.ChartRangeHours != 24)
+                    settings.ChartRangeHours = 24;
 
                 if (settings.SelectedCity == null || !IsValidCity(settings.SelectedCity))
                     settings.SelectedCity = CityPlace.Piranshahr();

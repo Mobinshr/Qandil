@@ -75,6 +75,10 @@ namespace QandilW
         public string PrecipitationUnit { get; set; }
         public string PressureUnit { get; set; }
         public int RefreshIntervalMinutes { get; set; }
+        public string ThemeMode { get; set; }
+        public string DashboardDensity { get; set; }
+        public int ChartRangeHours { get; set; }
+        public bool ShowPrecipitationChart { get; set; }
         public bool DesktopWidgetEnabled { get; set; }
         public CityPlace SelectedCity { get; set; }
         public List<CityPlace> SavedCities { get; set; }
@@ -87,8 +91,40 @@ namespace QandilW
             PrecipitationUnit = "mm";
             PressureUnit = "hpa";
             RefreshIntervalMinutes = 5;
+            ThemeMode = "system";
+            DashboardDensity = "comfortable";
+            ChartRangeHours = 24;
+            ShowPrecipitationChart = true;
             SelectedCity = CityPlace.Piranshahr();
             SavedCities = new List<CityPlace> { CityPlace.Piranshahr() };
+        }
+    }
+
+    public enum EuropeanAirQualityBand
+    {
+        Good,
+        Fair,
+        Moderate,
+        Poor,
+        VeryPoor,
+        ExtremelyPoor
+    }
+
+    public static class EuropeanAirQualityScale
+    {
+        public static EuropeanAirQualityBand GetBand(int value)
+        {
+            if (value < 20) return EuropeanAirQualityBand.Good;
+            if (value < 40) return EuropeanAirQualityBand.Fair;
+            if (value < 60) return EuropeanAirQualityBand.Moderate;
+            if (value < 80) return EuropeanAirQualityBand.Poor;
+            if (value < 100) return EuropeanAirQualityBand.VeryPoor;
+            return EuropeanAirQualityBand.ExtremelyPoor;
+        }
+
+        public static double GetProgress(int value)
+        {
+            return Math.Max(0, Math.Min(1, value / 120.0));
         }
     }
 
@@ -103,6 +139,7 @@ namespace QandilW
         public int WeatherCode { get; set; }
         public bool IsDay { get; set; }
         public string CurrentTime { get; set; }
+        public int UtcOffsetSeconds { get; set; }
         public int? AirQuality { get; set; }
         public double? CurrentPrecipitationMm { get; set; }
         public List<HourForecast> Hourly { get; set; }

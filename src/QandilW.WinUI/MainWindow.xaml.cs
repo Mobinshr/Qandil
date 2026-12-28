@@ -35,6 +35,7 @@ namespace QandilW.WinUI
         private CancellationTokenSource _refreshCancellation;
         private bool _startupUpdateCheckStarted;
         private bool _compactLayout;
+        private DispatcherQueueTimer _sunTimer;
 
         public MainWindow()
         {
@@ -55,13 +56,26 @@ namespace QandilW.WinUI
 
             ApplyLocalization();
             LoadCitiesToCombo();
+            CityCombo.DropDownOpened += (sender, args) =>
+                DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment());
 
             _refreshTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
             _refreshTimer.IsRepeating = true;
             _refreshTimer.Tick += async (sender, args) => await RefreshWeatherAsync();
             UpdateRefreshTimer();
 
-            PageRoot.ActualThemeChanged += (sender, args) => DrawTemperatureChart();
+            _sunTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+            _sunTimer.Interval = TimeSpan.FromMinutes(1);
+            _sunTimer.IsRepeating = true;
+            _sunTimer.Tick += (sender, args) => DrawSolarPath();
+            _sunTimer.Start();
+
+            PageRoot.ActualThemeChanged += (sender, args) =>
+            {
+                DrawTemperatureChart();
+                DrawRainProbabilityChart();
+                DrawAirQualityIndicator();
+            };
             PageRoot.SizeChanged += (sender, args) => ApplyResponsiveLayout();
             PageRoot.Loaded += async (sender, args) =>
             {
@@ -74,6 +88,7 @@ namespace QandilW.WinUI
             {
                 try { _refreshCancellation?.Cancel(); }
                 catch (ObjectDisposedException) { }
+                _sunTimer?.Stop();
             };
         }
 
@@ -182,6 +197,7 @@ namespace QandilW.WinUI
             AirQualityValue.Text = snapshot.AirQuality.HasValue
                 ? snapshot.AirQuality.Value.ToString(CultureInfo.InvariantCulture)
                 : "—";
+            DrawAirQualityIndicator();
 
             var firstHour = snapshot.Hourly.FirstOrDefault();
             RainAlertText.Text = firstHour == null ? "" :
@@ -202,12 +218,14 @@ namespace QandilW.WinUI
             SunsetValue.Text = today == null ? "--:--" : FormatHour(today.Sunset);
             UvValueText.Text = Localization.Get(language, "UV") + ": " +
                                (today == null ? "—" : FormatNumber(today.UvIndex, "0.#"));
+            DrawSolarPath();
 
             InfoText.Text = Localization.Get(language, snapshot.IsCached ? "Cached" : "Ready");
             LastUpdatedText.Text = Localization.Get(language, "UpdatedAt") + " " +
                                    snapshot.FetchedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
             ApplyDirectionalTextAlignment();
             DrawTemperatureChart();
+            DrawRainProbabilityChart();
         }
 
         private Border CreateHourlyCard(HourForecast hour)
@@ -337,21 +355,42 @@ namespace QandilW.WinUI
         }
 
         private void TemperatureChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawTemperatureChart();
+        private void RainTrendCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawRainProbabilityChart();
+        private void AirQualityBarCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawAirQualityIndicator();
+        private void SunPathCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSolarPath();
+
+        private static void AddSmoothSegments(PathFigure figure, IList<Point> points)
+        {
+            for (var index = 0; index < points.Count - 1; index++)
+            {
+                var start = points[index];
+                var end = points[index + 1];
+                var offset = (end.X - start.X) * 0.42;
+                figure.Segments.Add(new BezierSegment
+                {
+                    Point1 = new Point(start.X + offset, start.Y),
+                    Point2 = new Point(end.X - offset, end.Y),
+                    Point3 = end
+                });
+            }
+        }
 
         private void DrawTemperatureChart()
         {
             if (TemperatureChartCanvas == null)
                 return;
 
+            TemperatureChartCanvas.FlowDirection = FlowDirection.LeftToRight;
             TemperatureChartCanvas.Children.Clear();
+            var hours = _settings?.ChartRangeHours == 12 ? 12 : 24;
             var values = _snapshot == null
                 ? new List<HourForecast>()
-                : _snapshot.Hourly.Take(24).Where(item =>
+                : _snapshot.Hourly.Take(hours).Where(item =>
                     !double.IsNaN(item.Temperature) && !double.IsInfinity(item.Temperature)).ToList();
 
             var width = TemperatureChartCanvas.ActualWidth;
             var height = TemperatureChartCanvas.ActualHeight;
-            if (values.Count < 2 || width < 180 || height < 90)
+            if (values.Count < 2 || width < 220 || height < 110)
             {
                 ChartRangeText.Text = "—";
                 return;
@@ -359,124 +398,473 @@ namespace QandilW.WinUI
 
             var minValue = values.Min(item => item.Temperature);
             var maxValue = values.Max(item => item.Temperature);
-            var rangeFloor = Math.Floor(minValue - 1);
-            var rangeCeiling = Math.Ceiling(maxValue + 1);
-            if (rangeCeiling - rangeFloor < 4)
+            var floor = Math.Floor(minValue - 1);
+            var ceiling = Math.Ceiling(maxValue + 1);
+            if (ceiling - floor < 4)
             {
-                rangeFloor -= 2;
-                rangeCeiling += 2;
+                floor -= 2;
+                ceiling += 2;
             }
 
-            var plotLeft = 40.0;
-            var plotRight = width - 18.0;
-            var plotTop = 13.0;
-            var plotBottom = height - 31.0;
-            var plotWidth = plotRight - plotLeft;
-            var plotHeight = plotBottom - plotTop;
-            var range = rangeCeiling - rangeFloor;
-
-            var gridBrush = GetBrush("ChartGridBrush");
-            var mutedBrush = GetBrush("TextMutedBrush");
+            const double left = 48;
+            const double rightInset = 18;
+            const double top = 16;
+            const double bottomInset = 34;
+            var right = width - rightInset;
+            var bottom = height - bottomInset;
+            var plotWidth = right - left;
+            var plotHeight = bottom - top;
+            var temperatureRange = ceiling - floor;
+            var rtl = PageRoot.FlowDirection == FlowDirection.RightToLeft;
+            var grid = GetBrush("ChartGridBrush");
+            var muted = GetBrush("TextMutedBrush");
             var accent = GetBrush("AccentBrush");
-            var areaFill = new SolidColorBrush(Color.FromArgb(34, 28, 180, 163));
+
+            var fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, 1)
+            };
+            fill.GradientStops.Add(new GradientStop { Color = Color.FromArgb(100, 40, 190, 170), Offset = 0 });
+            fill.GradientStops.Add(new GradientStop { Color = Color.FromArgb(12, 40, 190, 170), Offset = 1 });
 
             for (var tick = 0; tick <= 4; tick++)
             {
-                var value = rangeFloor + range * tick / 4.0;
-                var y = plotBottom - plotHeight * tick / 4.0;
+                var value = floor + temperatureRange * tick / 4.0;
+                var y = bottom - plotHeight * tick / 4.0;
                 TemperatureChartCanvas.Children.Add(new Line
                 {
-                    X1 = plotLeft, X2 = plotRight, Y1 = y, Y2 = y,
-                    Stroke = gridBrush, StrokeThickness = 1
+                    X1 = left, X2 = right, Y1 = y, Y2 = y,
+                    Stroke = grid, StrokeThickness = 1, Opacity = tick == 0 ? 0.9 : 0.65
                 });
                 var label = new TextBlock
                 {
                     Text = FormatNumber(value, "0") + "°",
                     FontSize = 10,
-                    Foreground = mutedBrush
+                    Foreground = muted,
+                    Width = 42,
+                    TextAlignment = TextAlignment.Right,
+                    FlowDirection = FlowDirection.LeftToRight
                 };
-                Canvas.SetLeft(label, 1);
+                Canvas.SetLeft(label, 0);
                 Canvas.SetTop(label, Math.Max(0, y - 8));
                 TemperatureChartCanvas.Children.Add(label);
             }
 
             var points = new PointCollection();
-            for (var i = 0; i < values.Count; i++)
+            for (var index = 0; index < values.Count; index++)
             {
-                var x = plotLeft + plotWidth * i / (values.Count - 1.0);
-                var y = plotBottom - ((values[i].Temperature - rangeFloor) / range) * plotHeight;
+                var progress = index / (values.Count - 1.0);
+                var x = rtl ? right - plotWidth * progress : left + plotWidth * progress;
+                var y = bottom - ((values[index].Temperature - floor) / temperatureRange) * plotHeight;
                 points.Add(new Point(x, y));
             }
 
             var areaFigure = new PathFigure
             {
-                StartPoint = new Point(points[0].X, plotBottom),
+                StartPoint = new Point(points[0].X, bottom),
                 IsClosed = true,
                 IsFilled = true
             };
             areaFigure.Segments.Add(new LineSegment { Point = points[0] });
-            var areaLine = new PolyLineSegment();
-            for (var i = 1; i < points.Count; i++)
-                areaLine.Points.Add(points[i]);
-            areaFigure.Segments.Add(areaLine);
+            AddSmoothSegments(areaFigure, points.ToList());
             areaFigure.Segments.Add(new LineSegment
             {
-                Point = new Point(points[points.Count - 1].X, plotBottom)
+                Point = new Point(points[points.Count - 1].X, bottom)
             });
             var areaGeometry = new PathGeometry();
             areaGeometry.Figures.Add(areaFigure);
             TemperatureChartCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
                 Data = areaGeometry,
-                Fill = areaFill,
-                StrokeThickness = 0
+                Fill = fill,
+                StrokeThickness = 0,
+                IsHitTestVisible = false
             });
 
-            TemperatureChartCanvas.Children.Add(new Polyline
+            var lineFigure = new PathFigure { StartPoint = points[0], IsFilled = false };
+            AddSmoothSegments(lineFigure, points.ToList());
+            var lineGeometry = new PathGeometry();
+            lineGeometry.Figures.Add(lineFigure);
+            TemperatureChartCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
-                Points = points,
+                Data = lineGeometry,
                 Stroke = accent,
-                StrokeThickness = 3,
-                StrokeLineJoin = PenLineJoin.Round
+                StrokeThickness = 3.2,
+                StrokeLineJoin = PenLineJoin.Round,
+                IsHitTestVisible = false
             });
 
-            for (var i = 0; i < points.Count; i++)
+            var currentLocal = DateTime.UtcNow.AddSeconds(_snapshot?.UtcOffsetSeconds ?? 0);
+            var currentIndex = -1;
+            var nearestMinutes = double.MaxValue;
+            for (var index = 0; index < values.Count; index++)
             {
-                if (i % 3 != 0 && i != points.Count - 1)
+                if (!DateTime.TryParse(values[index].Time, CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out var hourTime))
                     continue;
+                var delta = Math.Abs((hourTime - currentLocal).TotalMinutes);
+                if (delta < nearestMinutes)
+                {
+                    nearestMinutes = delta;
+                    currentIndex = index;
+                }
+            }
+
+            if (currentIndex >= 0 && nearestMinutes <= 90)
+            {
+                var point = points[currentIndex];
+                TemperatureChartCanvas.Children.Add(new Line
+                {
+                    X1 = point.X, X2 = point.X, Y1 = top, Y2 = bottom,
+                    Stroke = accent, StrokeThickness = 1.2, Opacity = 0.55
+                });
+                var halo = new Ellipse
+                {
+                    Width = 20,
+                    Height = 20,
+                    Fill = new SolidColorBrush(Color.FromArgb(42, 50, 190, 170)),
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(halo, point.X - 10);
+                Canvas.SetTop(halo, point.Y - 10);
+                TemperatureChartCanvas.Children.Add(halo);
+            }
+
+            var lowIndex = values.FindIndex(item => Math.Abs(item.Temperature - minValue) < 0.0001);
+            var highIndex = values.FindIndex(item => Math.Abs(item.Temperature - maxValue) < 0.0001);
+            var markerIndexes = new SortedSet<int> { 0, values.Count - 1, lowIndex, highIndex };
+            var markerStep = Math.Max(1, values.Count / 8);
+            for (var index = 0; index < values.Count; index += markerStep)
+                markerIndexes.Add(index);
+            if (currentIndex >= 0)
+                markerIndexes.Add(currentIndex);
+
+            foreach (var index in markerIndexes)
+            {
+                if (index < 0 || index >= points.Count)
+                    continue;
+                var point = points[index];
+                var emphasized = index == lowIndex || index == highIndex;
+                var markerSize = emphasized ? 10.0 : 7.0;
                 var marker = new Ellipse
                 {
-                    Width = 8,
-                    Height = 8,
+                    Width = markerSize,
+                    Height = markerSize,
                     Fill = accent,
                     Stroke = GetBrush("SurfaceBrush"),
-                    StrokeThickness = 2
+                    StrokeThickness = 2,
+                    IsHitTestVisible = true
                 };
-                Canvas.SetLeft(marker, points[i].X - 4);
-                Canvas.SetTop(marker, points[i].Y - 4);
+                ToolTipService.SetToolTip(marker,
+                    FormatHour(values[index].Time) + " · " +
+                    FormatNumber(values[index].Temperature, "0.#") +
+                    (_settings.TemperatureUnit == "f" ? " °F" : " °C"));
+                Canvas.SetLeft(marker, point.X - markerSize / 2);
+                Canvas.SetTop(marker, point.Y - markerSize / 2);
                 TemperatureChartCanvas.Children.Add(marker);
             }
 
             var labelIndexes = new SortedSet<int> { 0, values.Count - 1 };
-            for (var i = 4; i < values.Count - 1; i += 4)
-                labelIndexes.Add(i);
-
+            var labelStep = Math.Max(1, values.Count / 6);
+            for (var index = labelStep; index < values.Count - 1; index += labelStep)
+                labelIndexes.Add(index);
             foreach (var index in labelIndexes)
             {
+                var point = points[index];
                 var label = new TextBlock
                 {
                     Text = FormatHour(values[index].Time),
                     FontSize = 10,
-                    Foreground = mutedBrush
+                    Foreground = muted,
+                    Width = 42,
+                    TextAlignment = TextAlignment.Center,
+                    FlowDirection = FlowDirection.LeftToRight
                 };
-                Canvas.SetLeft(label, Math.Max(plotLeft, Math.Min(plotRight - 34, points[index].X - 18)));
-                Canvas.SetTop(label, plotBottom + 7);
+                Canvas.SetLeft(label, Math.Max(left, Math.Min(right - 42, point.X - 21)));
+                Canvas.SetTop(label, bottom + 8);
                 TemperatureChartCanvas.Children.Add(label);
             }
 
-            ChartRangeText.Text = FormatNumber(minValue, "0.#") + "° — " +
-                                  FormatNumber(maxValue, "0.#") + "° " +
-                                  (_settings.TemperatureUnit == "f" ? "F" : "C");
+            ChartRangeText.Text = FormatNumber(minValue, "0.#") + "° – " +
+                                  FormatNumber(maxValue, "0.#") + "°";
+            ChartSummaryText.Text = Localization.Get(_settings.Language, "ChartPeakSummary") +
+                " · " + (hours == 12
+                    ? Localization.Get(_settings.Language, "Hours12")
+                    : Localization.Get(_settings.Language, "Hours24"));
+        }
+
+        private void DrawRainProbabilityChart()
+        {
+            if (RainTrendCanvas == null)
+                return;
+
+            RainTrendCanvas.FlowDirection = FlowDirection.LeftToRight;
+            RainTrendCanvas.Children.Clear();
+            RainTrendCard.Visibility = _settings.ShowPrecipitationChart
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            var hours = _settings.ChartRangeHours == 12 ? 12 : 24;
+            var values = _snapshot == null ? new List<HourForecast>() : _snapshot.Hourly.Take(hours).ToList();
+            var width = RainTrendCanvas.ActualWidth;
+            var height = RainTrendCanvas.ActualHeight;
+            if (values.Count < 2 || width < 180 || height < 80)
+            {
+                RainTrendSummaryText.Text = "—";
+                return;
+            }
+
+            const double left = 26;
+            const double rightInset = 10;
+            const double top = 8;
+            const double bottomInset = 27;
+            var right = width - rightInset;
+            var bottom = height - bottomInset;
+            var plotHeight = bottom - top;
+            var step = (right - left) / values.Count;
+            var rtl = PageRoot.FlowDirection == FlowDirection.RightToLeft;
+
+            foreach (var level in new[] { 25, 50, 75, 100 })
+            {
+                var y = bottom - plotHeight * level / 100.0;
+                RainTrendCanvas.Children.Add(new Line
+                {
+                    X1 = left, X2 = right, Y1 = y, Y2 = y,
+                    Stroke = GetBrush("ChartGridBrush"),
+                    StrokeThickness = 1,
+                    Opacity = 0.7
+                });
+            }
+
+            for (var index = 0; index < values.Count; index++)
+            {
+                var probability = Math.Max(0, Math.Min(100, values[index].RainProbability));
+                var barHeight = Math.Max(3, plotHeight * probability / 100.0);
+                var x = rtl
+                    ? right - step * (index + 0.5)
+                    : left + step * (index + 0.5);
+                var barWidth = Math.Max(5, Math.Min(16, step * 0.58));
+                var color = probability < 25
+                    ? Color.FromArgb(255, 69, 203, 184)
+                    : probability < 60
+                        ? Color.FromArgb(255, 225, 177, 75)
+                        : Color.FromArgb(255, 232, 112, 82);
+                var bar = new Border
+                {
+                    Width = barWidth,
+                    Height = barHeight,
+                    CornerRadius = new CornerRadius(5, 5, 1, 1),
+                    Background = new SolidColorBrush(color),
+                    IsHitTestVisible = true
+                };
+                ToolTipService.SetToolTip(bar,
+                    FormatHour(values[index].Time) + " · " +
+                    probability.ToString(CultureInfo.InvariantCulture) + "% · " +
+                    FormatPrecipitation(values[index].PrecipitationMm));
+                Canvas.SetLeft(bar, x - barWidth / 2);
+                Canvas.SetTop(bar, bottom - barHeight);
+                RainTrendCanvas.Children.Add(bar);
+            }
+
+            var labelIndexes = new SortedSet<int> { 0, values.Count / 2, values.Count - 1 };
+            foreach (var index in labelIndexes)
+            {
+                var x = rtl
+                    ? right - step * (index + 0.5)
+                    : left + step * (index + 0.5);
+                var label = new TextBlock
+                {
+                    Text = FormatHour(values[index].Time),
+                    FontSize = 10,
+                    Foreground = GetBrush("TextMutedBrush"),
+                    Width = 42,
+                    TextAlignment = TextAlignment.Center,
+                    FlowDirection = FlowDirection.LeftToRight
+                };
+                Canvas.SetLeft(label, Math.Max(left, Math.Min(right - 42, x - 21)));
+                Canvas.SetTop(label, bottom + 7);
+                RainTrendCanvas.Children.Add(label);
+            }
+
+            RainTrendSummaryText.Text = values.Max(item => item.RainProbability)
+                .ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        private void DrawAirQualityIndicator()
+        {
+            if (AirQualityBarCanvas == null || AirQualityValue == null)
+                return;
+
+            AirQualityBarCanvas.Children.Clear();
+            if (_snapshot == null || !_snapshot.AirQuality.HasValue)
+            {
+                AirQualityStatusText.Text = "—";
+                return;
+            }
+
+            var value = Math.Max(0, _snapshot.AirQuality.Value);
+            var band = EuropeanAirQualityScale.GetBand(value);
+            var colors = new[]
+            {
+                Color.FromArgb(255, 48, 190, 160),
+                Color.FromArgb(255, 128, 196, 96),
+                Color.FromArgb(255, 226, 202, 74),
+                Color.FromArgb(255, 236, 151, 66),
+                Color.FromArgb(255, 222, 91, 83),
+                Color.FromArgb(255, 150, 88, 174)
+            };
+            var keys = new[]
+            {
+                "AirQualityGood", "AirQualityFair", "AirQualityModerate",
+                "AirQualityPoor", "AirQualityVeryPoor", "AirQualityExtremelyPoor"
+            };
+            var bandIndex = (int)band;
+            AirQualityStatusText.Text = Localization.Get(_settings.Language, keys[bandIndex]);
+            AirQualityValue.Foreground = new SolidColorBrush(colors[bandIndex]);
+
+            var width = AirQualityBarCanvas.ActualWidth;
+            if (width < 30)
+                return;
+            const double gap = 2;
+            var segmentWidth = (width - gap * 5) / 6;
+            for (var index = 0; index < 6; index++)
+            {
+                var segment = new Border
+                {
+                    Width = segmentWidth,
+                    Height = 10,
+                    CornerRadius = new CornerRadius(4),
+                    Background = new SolidColorBrush(colors[index]),
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(segment, index * (segmentWidth + gap));
+                Canvas.SetTop(segment, 3);
+                AirQualityBarCanvas.Children.Add(segment);
+            }
+
+            var progress = EuropeanAirQualityScale.GetProgress(value);
+            var marker = new Ellipse
+            {
+                Width = 16,
+                Height = 16,
+                Fill = GetBrush("SurfaceBrush"),
+                Stroke = new SolidColorBrush(colors[bandIndex]),
+                StrokeThickness = 3,
+                IsHitTestVisible = true
+            };
+            Canvas.SetLeft(marker, Math.Max(0, Math.Min(width - 16, progress * width - 8)));
+            Canvas.SetTop(marker, 0);
+            ToolTipService.SetToolTip(marker, value.ToString(CultureInfo.InvariantCulture) +
+                " · " + Localization.Get(_settings.Language, keys[bandIndex]));
+            AirQualityBarCanvas.Children.Add(marker);
+        }
+
+        private void DrawSolarPath()
+        {
+            if (SunPathCanvas == null)
+                return;
+
+            SunPathCanvas.FlowDirection = FlowDirection.LeftToRight;
+            SunPathCanvas.Children.Clear();
+            var today = _snapshot?.Daily?.FirstOrDefault();
+            if (today == null ||
+                !DateTime.TryParse(today.Sunrise, CultureInfo.InvariantCulture, DateTimeStyles.None, out var sunrise) ||
+                !DateTime.TryParse(today.Sunset, CultureInfo.InvariantCulture, DateTimeStyles.None, out var sunset) ||
+                sunset <= sunrise)
+            {
+                SunPositionText.Text = "—";
+                return;
+            }
+
+            var width = SunPathCanvas.ActualWidth;
+            var height = SunPathCanvas.ActualHeight;
+            if (width < 160 || height < 55)
+                return;
+
+            var now = DateTime.UtcNow.AddSeconds(_snapshot.UtcOffsetSeconds);
+            var t = Math.Max(0, Math.Min(1, (now - sunrise).TotalSeconds /
+                (sunset - sunrise).TotalSeconds));
+            var x0 = 18.0;
+            var x3 = width - 18.0;
+            var y0 = height - 18.0;
+            var p0 = new Point(x0, y0);
+            var p1 = new Point(x0 + (x3 - x0) * 0.22, 7);
+            var p2 = new Point(x0 + (x3 - x0) * 0.78, 7);
+            var p3 = new Point(x3, y0);
+
+            Point Lerp(Point a, Point b, double amount) =>
+                new Point(a.X + (b.X - a.X) * amount, a.Y + (b.Y - a.Y) * amount);
+            var q0 = Lerp(p0, p1, t);
+            var q1 = Lerp(p1, p2, t);
+            var q2 = Lerp(p2, p3, t);
+            var r0 = Lerp(q0, q1, t);
+            var r1 = Lerp(q1, q2, t);
+            var current = Lerp(r0, r1, t);
+
+            var track = new PathFigure { StartPoint = p0, IsFilled = false };
+            track.Segments.Add(new BezierSegment { Point1 = p1, Point2 = p2, Point3 = p3 });
+            var trackGeometry = new PathGeometry();
+            trackGeometry.Figures.Add(track);
+            SunPathCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
+            {
+                Data = trackGeometry,
+                Stroke = GetBrush("ChartGridBrush"),
+                StrokeThickness = 5,
+                StrokeLineJoin = PenLineJoin.Round,
+                IsHitTestVisible = false
+            });
+
+            if (now > sunrise)
+            {
+                var progress = new PathFigure { StartPoint = p0, IsFilled = false };
+                progress.Segments.Add(new BezierSegment { Point1 = q0, Point2 = r0, Point3 = current });
+                var progressGeometry = new PathGeometry();
+                progressGeometry.Figures.Add(progress);
+                SunPathCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
+                {
+                    Data = progressGeometry,
+                    Stroke = new SolidColorBrush(Color.FromArgb(255, 244, 177, 76)),
+                    StrokeThickness = 5,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    IsHitTestVisible = false
+                });
+            }
+
+            var markerPoint = now < sunrise ? p0 : now > sunset ? p3 : current;
+            var glow = new Ellipse
+            {
+                Width = 28,
+                Height = 28,
+                Fill = new SolidColorBrush(Color.FromArgb(42, 255, 184, 70)),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(glow, markerPoint.X - 14);
+            Canvas.SetTop(glow, markerPoint.Y - 14);
+            SunPathCanvas.Children.Add(glow);
+
+            var sun = new Ellipse
+            {
+                Width = 14,
+                Height = 14,
+                Fill = new SolidColorBrush(Color.FromArgb(255, 255, 190, 86)),
+                Stroke = GetBrush("SurfaceBrush"),
+                StrokeThickness = 2,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(sun, markerPoint.X - 7);
+            Canvas.SetTop(sun, markerPoint.Y - 7);
+            SunPathCanvas.Children.Add(sun);
+
+            if (now < sunrise)
+                SunPositionText.Text = Localization.Get(_settings.Language, "SunPositionBeforeRise") +
+                    " · " + now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            else if (now > sunset)
+                SunPositionText.Text = Localization.Get(_settings.Language, "SunPositionAfterSet") +
+                    " · " + now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            else
+                SunPositionText.Text = Localization.Get(_settings.Language, "SunPositionDay") +
+                    " · " + now.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
 
         private async void CityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -515,6 +903,7 @@ namespace QandilW.WinUI
                 var results = await _weatherService.SearchCitiesAsync(query, _settings.Language);
                 SearchResultsList.ItemsSource = null;
                 SearchResultsList.ItemsSource = results;
+                DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment());
                 SearchResultsHint.Text = results.Count == 0
                     ? Localization.Get(_settings.Language, "NoResults")
                     : Localization.Get(_settings.Language, "Search");
@@ -564,55 +953,107 @@ namespace QandilW.WinUI
 
         private async void Settings_Click(object sender, RoutedEventArgs e)
         {
-            var panel = new StackPanel { Spacing = 12, MinWidth = 330 };
+            var languageCode = _settings.Language ?? "fa";
+            var panel = new StackPanel
+            {
+                Spacing = 10,
+                MinWidth = 430,
+                FlowDirection = PageRoot.FlowDirection
+            };
+
+            var theme = CreateCombo(_settings.ThemeMode,
+                ("system", Localization.Get(languageCode, "ThemeSystem")),
+                ("light", Localization.Get(languageCode, "ThemeLight")),
+                ("dark", Localization.Get(languageCode, "ThemeDark")));
+            var density = CreateCombo(_settings.DashboardDensity,
+                ("comfortable", Localization.Get(languageCode, "DensityComfortable")),
+                ("compact", Localization.Get(languageCode, "DensityCompact")));
             var language = CreateCombo(_settings.Language,
                 ("fa", "فارسی"), ("ckb", "کوردی"), ("en", "English"), ("ar", "العربية"));
             var temperature = CreateCombo(_settings.TemperatureUnit,
-                ("c", Localization.Get(_settings.Language, "Celsius")),
-                ("f", Localization.Get(_settings.Language, "Fahrenheit")));
+                ("c", Localization.Get(languageCode, "Celsius")),
+                ("f", Localization.Get(languageCode, "Fahrenheit")));
             var wind = CreateCombo(_settings.WindUnit,
-                ("kmh", Localization.Get(_settings.Language, "Kmh")),
-                ("ms", Localization.Get(_settings.Language, "Ms")),
-                ("mph", Localization.Get(_settings.Language, "Mph")));
+                ("kmh", Localization.Get(languageCode, "Kmh")),
+                ("ms", Localization.Get(languageCode, "Ms")),
+                ("mph", Localization.Get(languageCode, "Mph")));
             var precipitation = CreateCombo(_settings.PrecipitationUnit,
-                ("mm", Localization.Get(_settings.Language, "Millimeter")),
-                ("inch", Localization.Get(_settings.Language, "Inch")));
+                ("mm", Localization.Get(languageCode, "Millimeter")),
+                ("inch", Localization.Get(languageCode, "Inch")));
             var pressure = CreateCombo(_settings.PressureUnit,
-                ("hpa", Localization.Get(_settings.Language, "Hpa")),
-                ("inhg", Localization.Get(_settings.Language, "Inhg")));
+                ("hpa", Localization.Get(languageCode, "Hpa")),
+                ("inhg", Localization.Get(languageCode, "Inhg")));
+            var chartRange = CreateCombo(_settings.ChartRangeHours.ToString(CultureInfo.InvariantCulture),
+                ("12", Localization.Get(languageCode, "Hours12")),
+                ("24", Localization.Get(languageCode, "Hours24")));
             var interval = CreateCombo(_settings.RefreshIntervalMinutes.ToString(CultureInfo.InvariantCulture),
-                ("5", Localization.Get(_settings.Language, "Minute5")),
-                ("10", Localization.Get(_settings.Language, "Minute10")),
-                ("15", Localization.Get(_settings.Language, "Minute15")),
-                ("30", Localization.Get(_settings.Language, "Minute30")));
+                ("5", Localization.Get(languageCode, "Minute5")),
+                ("10", Localization.Get(languageCode, "Minute10")),
+                ("15", Localization.Get(languageCode, "Minute15")),
+                ("30", Localization.Get(languageCode, "Minute30")),
+                ("60", Localization.Get(languageCode, "Minute60")));
+            var showRain = new CheckBox
+            {
+                Content = Localization.Get(languageCode, "ShowPrecipitationChart"),
+                IsChecked = _settings.ShowPrecipitationChart,
+                FlowDirection = PageRoot.FlowDirection,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
 
-            AddSetting(panel, Localization.Get(_settings.Language, "Language"), language);
-            AddSetting(panel, Localization.Get(_settings.Language, "TemperatureUnit"), temperature);
-            AddSetting(panel, Localization.Get(_settings.Language, "WindUnit"), wind);
-            AddSetting(panel, Localization.Get(_settings.Language, "PrecipitationUnit"), precipitation);
-            AddSetting(panel, Localization.Get(_settings.Language, "PressureUnit"), pressure);
-            AddSetting(panel, Localization.Get(_settings.Language, "RefreshInterval"), interval);
+            AddSettingsSection(panel, Localization.Get(languageCode, "AppearanceSection"));
+            AddSetting(panel, Localization.Get(languageCode, "ThemeMode"), theme);
+            AddSetting(panel, Localization.Get(languageCode, "DashboardDensity"), density);
+            AddSetting(panel, Localization.Get(languageCode, "Language"), language);
 
+            AddSettingsSection(panel, Localization.Get(languageCode, "WeatherUnitsSection"));
+            AddSetting(panel, Localization.Get(languageCode, "TemperatureUnit"), temperature);
+            AddSetting(panel, Localization.Get(languageCode, "WindUnit"), wind);
+            AddSetting(panel, Localization.Get(languageCode, "PrecipitationUnit"), precipitation);
+            AddSetting(panel, Localization.Get(languageCode, "PressureUnit"), pressure);
+
+            AddSettingsSection(panel, Localization.Get(languageCode, "ForecastSection"));
+            AddSetting(panel, Localization.Get(languageCode, "ChartRange"), chartRange);
+            panel.Children.Add(showRain);
+
+            AddSettingsSection(panel, Localization.Get(languageCode, "DataSection"));
+            AddSetting(panel, Localization.Get(languageCode, "RefreshInterval"), interval);
+
+            var scroll = new ScrollViewer
+            {
+                Content = panel,
+                MaxHeight = 520,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                FlowDirection = PageRoot.FlowDirection
+            };
             var dialog = new ContentDialog
             {
-                Title = Localization.Get(_settings.Language, "Settings"),
-                Content = panel,
-                PrimaryButtonText = Localization.Get(_settings.Language, "Save"),
-                CloseButtonText = Localization.Get(_settings.Language, "Close"),
+                Title = Localization.Get(languageCode, "Settings"),
+                Content = scroll,
+                PrimaryButtonText = Localization.Get(languageCode, "Save"),
+                CloseButtonText = Localization.Get(languageCode, "Close"),
                 DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = PageRoot.XamlRoot
+                XamlRoot = PageRoot.XamlRoot,
+                FlowDirection = PageRoot.FlowDirection
             };
+            dialog.Opened += (sender, args) =>
+                DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment(dialog));
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                 return;
 
+            _settings.ThemeMode = ReadTag(theme, "system");
+            _settings.DashboardDensity = ReadTag(density, "comfortable");
             _settings.Language = ReadTag(language, "fa");
             _settings.TemperatureUnit = ReadTag(temperature, "c");
             _settings.WindUnit = ReadTag(wind, "kmh");
             _settings.PrecipitationUnit = ReadTag(precipitation, "mm");
             _settings.PressureUnit = ReadTag(pressure, "hpa");
+            _settings.ChartRangeHours = int.TryParse(ReadTag(chartRange, "24"), out var hours) ? hours : 24;
+            _settings.ShowPrecipitationChart = showRain.IsChecked == true;
             _settings.RefreshIntervalMinutes = int.TryParse(ReadTag(interval, "5"), out var minutes) ? minutes : 5;
             SaveSettings();
             ApplyLocalization();
+            ApplyAppearanceSettings();
             UpdateRefreshTimer();
             await RefreshWeatherAsync();
         }
@@ -625,7 +1066,8 @@ namespace QandilW.WinUI
                 DisplayMemberPath = "DisplayName",
                 SelectedItem = _settings.SelectedCity,
                 MinWidth = 330,
-                Height = 250
+                Height = 250,
+                FlowDirection = PageRoot.FlowDirection
             };
             var dialog = new ContentDialog
             {
@@ -634,8 +1076,11 @@ namespace QandilW.WinUI
                 PrimaryButtonText = Localization.Get(_settings.Language, "RemoveCity"),
                 CloseButtonText = Localization.Get(_settings.Language, "Close"),
                 DefaultButton = ContentDialogButton.None,
-                XamlRoot = PageRoot.XamlRoot
+                XamlRoot = PageRoot.XamlRoot,
+                FlowDirection = PageRoot.FlowDirection
             };
+            dialog.Opened += (sender, args) =>
+                DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment(dialog));
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                 return;
 
@@ -706,8 +1151,11 @@ namespace QandilW.WinUI
                     PrimaryButtonText = Localization.Get(_settings.Language, "DownloadUpdate"),
                     CloseButtonText = Localization.Get(_settings.Language, "Close"),
                     DefaultButton = ContentDialogButton.Primary,
-                    XamlRoot = PageRoot.XamlRoot
+                    XamlRoot = PageRoot.XamlRoot,
+                    FlowDirection = PageRoot.FlowDirection
                 };
+                dialog.Opened += (sender, args) =>
+                    DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment(dialog));
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                     return;
 
@@ -742,8 +1190,11 @@ namespace QandilW.WinUI
                 Title = title,
                 Content = message,
                 CloseButtonText = Localization.Get(_settings.Language, "Close"),
-                XamlRoot = PageRoot.XamlRoot
+                XamlRoot = PageRoot.XamlRoot,
+                FlowDirection = PageRoot.FlowDirection
             };
+            dialog.Opened += (sender, args) =>
+                DispatcherQueue.TryEnqueue(() => ApplyDirectionalTextAlignment(dialog));
             await dialog.ShowAsync();
         }
 
@@ -779,11 +1230,16 @@ namespace QandilW.WinUI
             DailyTitleText.Text = Localization.Get(language, "Weekly");
             SunriseLabel.Text = Localization.Get(language, "Sunrise");
             SunDetailsTitleText.Text = Localization.Get(language, "SunDetails");
+            SunPathHintText.Text = Localization.Get(language, "SolarPathHint");
             SunsetLabel.Text = Localization.Get(language, "Sunset");
             TemperatureTrendTitle.Text = Localization.Get(language, "TemperatureTrend");
             ChartSubtitleText.Text = Localization.Get(language, "ChartSubtitle");
+            ChartSummaryText.Text = Localization.Get(language, "ChartSummary");
+            PrecipitationTrendTitle.Text = Localization.Get(language, "PrecipitationTrend");
+            PrecipitationTrendSubtitleText.Text = Localization.Get(language, "PrecipitationTrendSubtitle");
             BuildFooterLinks(language);
             ApplyDirectionalTextAlignment();
+            ApplyAppearanceSettings();
             if (_snapshot != null)
                 ApplyWeather(_snapshot);
         }
@@ -821,48 +1277,127 @@ namespace QandilW.WinUI
             });
         }
 
-        private void ApplyDirectionalTextAlignment()
+        private void ApplyDirectionalTextAlignment(DependencyObject targetRoot = null)
         {
-            var isRightToLeft = PageRoot.FlowDirection == FlowDirection.RightToLeft;
+            var root = targetRoot as FrameworkElement ?? PageRoot;
+            var direction = root.FlowDirection;
+            var isRightToLeft = direction == FlowDirection.RightToLeft;
             var textAlignment = isRightToLeft ? TextAlignment.Right : TextAlignment.Left;
             var horizontalAlignment = isRightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
-            void Visit(DependencyObject parent)
+            void Visit(DependencyObject parent, bool centeredByContainer)
             {
                 var count = VisualTreeHelper.GetChildrenCount(parent);
                 for (var index = 0; index < count; index++)
                 {
                     var child = VisualTreeHelper.GetChild(parent, index);
+                    var centerContext = centeredByContainer || child is Button;
+
                     if (child is TextBlock textBlock)
                     {
-                        if (textBlock.HorizontalAlignment == HorizontalAlignment.Center ||
-                            textBlock.TextAlignment == TextAlignment.Center)
-                        {
-                            textBlock.TextAlignment = TextAlignment.Center;
-                        }
-                        else
-                        {
-                            textBlock.TextAlignment = textAlignment;
-                            if (textBlock.HorizontalAlignment == HorizontalAlignment.Left ||
-                                textBlock.HorizontalAlignment == HorizontalAlignment.Right)
-                                textBlock.HorizontalAlignment = horizontalAlignment;
-                        }
+                        var centered = centerContext ||
+                            textBlock.HorizontalAlignment == HorizontalAlignment.Center ||
+                            textBlock.TextAlignment == TextAlignment.Center;
+                        textBlock.TextAlignment = centered ? TextAlignment.Center : textAlignment;
+                        if (!centered &&
+                            (textBlock.HorizontalAlignment == HorizontalAlignment.Left ||
+                             textBlock.HorizontalAlignment == HorizontalAlignment.Right))
+                            textBlock.HorizontalAlignment = horizontalAlignment;
                     }
-
-                    // Keep button glyphs and ComboBox templates intact, but align editable text with the page.
-                    if (child is TextBox textBox)
+                    else if (child is TextBox textBox)
                     {
+                        textBox.FlowDirection = direction;
                         textBox.TextAlignment = textAlignment;
-                        continue;
+                        textBox.HorizontalContentAlignment = horizontalAlignment;
                     }
-                    if (child is Button || child is ComboBox)
-                        continue;
+                    else if (child is ComboBox combo)
+                    {
+                        combo.FlowDirection = direction;
+                        combo.HorizontalContentAlignment = horizontalAlignment;
+                    }
+                    else if (child is FrameworkElement element && !(child is Canvas))
+                    {
+                        element.FlowDirection = direction;
+                    }
 
-                    Visit(child);
+                    Visit(child, centerContext);
                 }
             }
 
-            Visit(PageRoot);
+            Visit(root, false);
+            if (!ReferenceEquals(root, PageRoot))
+                return;
+
+            SearchBox.FlowDirection = direction;
+            SearchBox.TextAlignment = textAlignment;
+            CityCombo.FlowDirection = direction;
+            CityCombo.HorizontalContentAlignment = horizontalAlignment;
+            SearchResultsList.FlowDirection = direction;
+            foreach (var item in SearchResultsList.Items)
+            {
+                if (SearchResultsList.ContainerFromItem(item) is ListViewItem container)
+                {
+                    container.FlowDirection = direction;
+                    container.HorizontalContentAlignment = horizontalAlignment;
+                }
+            }
+
+            if (MenuButton.Flyout is MenuFlyout menu)
+            {
+                foreach (var item in menu.Items)
+                    if (item is FrameworkElement element)
+                        element.FlowDirection = direction;
+            }
+        }
+
+        private void ApplyAppearanceSettings()
+        {
+            if (_settings == null || PageRoot == null)
+                return;
+
+            PageRoot.RequestedTheme = _settings.ThemeMode switch
+            {
+                "light" => ElementTheme.Light,
+                "dark" => ElementTheme.Dark,
+                _ => ElementTheme.Default
+            };
+
+            var compact = _settings.DashboardDensity == "compact";
+            DashboardLayoutPanel.Padding = compact ? new Thickness(12) : new Thickness(20);
+            DashboardLayoutPanel.Spacing = compact ? 12 : 16;
+            HeaderCard.Padding = compact ? new Thickness(11) : new Thickness(14);
+            HeroWeatherCard.Padding = compact ? new Thickness(17) : new Thickness(22);
+            MainDashboardPanel.Spacing = compact ? 10 : 14;
+            SideDashboardPanel.Spacing = compact ? 10 : 14;
+            DashboardGrid.ColumnSpacing = compact ? 12 : 16;
+            DashboardGrid.RowSpacing = compact ? 12 : 16;
+
+            DrawTemperatureChart();
+            DrawRainProbabilityChart();
+            DrawAirQualityIndicator();
+            DrawSolarPath();
+        }
+
+        private void AddSettingsSection(StackPanel panel, string title)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = GetBrush("AccentBrush"),
+                TextAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? TextAlignment.Right : TextAlignment.Left,
+                FlowDirection = PageRoot.FlowDirection,
+                Margin = new Thickness(0, 9, 0, 1)
+            });
+            panel.Children.Add(new Border
+            {
+                Height = 1,
+                Background = GetBrush("BorderBrushSoft"),
+                Opacity = 0.9,
+                Margin = new Thickness(0, 0, 0, 3)
+            });
         }
 
         private void ApplyResponsiveLayout()
@@ -993,15 +1528,25 @@ namespace QandilW.WinUI
             return (combo.SelectedItem as ComboBoxItem)?.Tag as string ?? fallback;
         }
 
-        private static void AddSetting(StackPanel panel, string label, Control control)
+        private void AddSetting(StackPanel panel, string label, Control control)
         {
-            panel.Children.Add(new TextBlock
+            control.FlowDirection = PageRoot.FlowDirection;
+            if (control is ComboBox combo)
+                combo.HorizontalContentAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+
+            var row = new StackPanel { Spacing = 5, FlowDirection = PageRoot.FlowDirection };
+            row.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromArgb(255, 112, 128, 145))
+                Foreground = GetBrush("TextMutedBrush"),
+                TextAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? TextAlignment.Right : TextAlignment.Left,
+                FlowDirection = PageRoot.FlowDirection
             });
-            panel.Children.Add(control);
+            row.Children.Add(control);
+            panel.Children.Add(row);
         }
 
         private Brush GetBrush(string key)

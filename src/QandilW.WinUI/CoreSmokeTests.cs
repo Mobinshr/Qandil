@@ -20,6 +20,10 @@ namespace QandilW.WinUI
                     TemperatureUnit = "c",
                     WindUnit = "kmh",
                     RefreshIntervalMinutes = 10,
+                    ThemeMode = "dark",
+                    DashboardDensity = "compact",
+                    ChartRangeHours = 12,
+                    ShowPrecipitationChart = false,
                     SelectedCity = CityPlace.Piranshahr()
                 };
                 settings.SavedCities.Add(new CityPlace
@@ -32,6 +36,19 @@ namespace QandilW.WinUI
                 Assert(loaded.Language == "fa", "Persian settings were not preserved.");
                 Assert(loaded.SavedCities.Count == 2, "Saved cities did not survive serialization.");
                 Assert(loaded.SelectedCity.Name == "پیرانشهر", "Selected city did not survive serialization.");
+                Assert(loaded.ThemeMode == "dark" && loaded.DashboardDensity == "compact",
+                    "Advanced appearance settings did not survive serialization.");
+                Assert(loaded.ChartRangeHours == 12 && !loaded.ShowPrecipitationChart,
+                    "Advanced forecast display settings did not survive serialization.");
+
+                Assert(EuropeanAirQualityScale.GetBand(0) == EuropeanAirQualityBand.Good &&
+                       EuropeanAirQualityScale.GetBand(19) == EuropeanAirQualityBand.Good &&
+                       EuropeanAirQualityScale.GetBand(20) == EuropeanAirQualityBand.Fair &&
+                       EuropeanAirQualityScale.GetBand(40) == EuropeanAirQualityBand.Moderate &&
+                       EuropeanAirQualityScale.GetBand(60) == EuropeanAirQualityBand.Poor &&
+                       EuropeanAirQualityScale.GetBand(80) == EuropeanAirQualityBand.VeryPoor &&
+                       EuropeanAirQualityScale.GetBand(100) == EuropeanAirQualityBand.ExtremelyPoor,
+                    "European AQI band classification failed.");
 
                 var forecast = OpenMeteoService.ParseForecastJson(
                     BuildForecastFixture(), CityPlace.Piranshahr(), 42);
@@ -44,6 +61,8 @@ namespace QandilW.WinUI
                 Assert(Math.Abs(forecast.Daily[0].PrecipitationSumMm - 2.4) < 0.001,
                     "Daily precipitation total parsing failed.");
                 Assert(forecast.AirQuality == 42, "Air quality was not preserved.");
+                Assert(forecast.UtcOffsetSeconds == 12600,
+                    "City-local UTC offset was not parsed for the solar position indicator.");
                 foreach (var hour in forecast.Hourly)
                     Assert(!double.IsNaN(hour.Temperature) && !double.IsInfinity(hour.Temperature),
                         "The temperature chart data contains an invalid value.");
@@ -71,7 +90,17 @@ namespace QandilW.WinUI
                     "The updater selected an unexpected installer.");
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
+                {
                     Assert(Localization.Culture(language) != null, "Culture lookup failed: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "WeatherUnitsSection")),
+                        "Weather units section is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "AirQualityExtremelyPoor")),
+                        "Air-quality categories are missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "Minute60")),
+                        "The 60-minute refresh option is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "ThemeSystem")),
+                        "Theme options are missing: " + language);
+                }
                 return 0;
             }
             finally
@@ -83,7 +112,7 @@ namespace QandilW.WinUI
         private static string BuildForecastFixture()
         {
             var builder = new StringBuilder();
-            builder.Append("{\"current\":{");
+            builder.Append("{\"utc_offset_seconds\":12600,\"current\":{");
             builder.Append("\"temperature_2m\":18.5,\"apparent_temperature\":17.8,");
             builder.Append("\"relative_humidity_2m\":54,\"wind_speed_10m\":8.2,");
             builder.Append("\"pressure_msl\":1012.4,\"weather_code\":2,\"is_day\":1,");

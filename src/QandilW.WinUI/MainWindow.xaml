@@ -6,8 +6,8 @@
 >
     <Grid x:Name="PageRoot" Background="{ThemeResource PageBackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalAlignment="Stretch">
-            <StackPanel Padding="20" Spacing="16" HorizontalAlignment="Stretch">
-                <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="14">
+            <StackPanel x:Name="DashboardLayoutPanel" Padding="20" Spacing="16" HorizontalAlignment="Stretch">
+                <Border x:Name="HeaderCard" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="14">
                     <Grid x:Name="HeaderGrid" ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.25*" />
@@ -27,7 +27,7 @@
                         </StackPanel>
                         <ComboBox x:Name="CityCombo" Grid.Column="1" MinWidth="130" VerticalAlignment="Center" SelectionChanged="CityCombo_SelectionChanged">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Right" HorizontalAlignment="Stretch" /></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <Grid x:Name="SearchPanel" Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
@@ -66,7 +66,7 @@
                         <TextBlock x:Name="SearchResultsHint" Text="نتایج جست‌وجو" Foreground="{ThemeResource TextMutedBrush}" FontSize="12" />
                         <ListView x:Name="SearchResultsList" SelectionChanged="SearchResultsList_SelectionChanged" MaxHeight="180">
                             <ListView.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Right" HorizontalAlignment="Stretch" /></DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
                     </StackPanel>
@@ -75,7 +75,7 @@
                 <Grid x:Name="DashboardGrid" ColumnSpacing="16" RowSpacing="16">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <StackPanel x:Name="MainDashboardPanel" Grid.Column="0" Spacing="14" HorizontalAlignment="Stretch">
-                        <Border Background="{StaticResource HeroGradientBrush}" BorderBrush="#397A83" BorderThickness="1" CornerRadius="24" Padding="22" MinHeight="258">
+                        <Border x:Name="HeroWeatherCard" Background="{StaticResource HeroGradientBrush}" BorderBrush="#397A83" BorderThickness="1" CornerRadius="24" Padding="22" MinHeight="258">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="5">
@@ -111,8 +111,20 @@
                             <Border Grid.Row="1" Grid.Column="0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="18" Padding="14" MinHeight="112">
                                 <StackPanel Spacing="5"><TextBlock Text="◉" FontSize="20" Foreground="{ThemeResource AccentBrush}" /><TextBlock x:Name="PressureLabel" Text="فشار هوا" Foreground="{ThemeResource TextMutedBrush}" FontSize="11" /><TextBlock x:Name="PressureValue" Text="--" Foreground="{ThemeResource TextPrimaryBrush}" FontSize="22" FontWeight="Bold" /></StackPanel>
                             </Border>
-                            <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="18" Padding="14" MinHeight="112">
-                                <StackPanel Spacing="5"><TextBlock Text="✦" FontSize="20" Foreground="#D2A84F" /><TextBlock x:Name="AirQualityLabel" Text="کیفیت هوا" Foreground="{ThemeResource TextMutedBrush}" FontSize="11" /><TextBlock x:Name="AirQualityValue" Text="--" Foreground="{ThemeResource TextPrimaryBrush}" FontSize="22" FontWeight="Bold" /></StackPanel>
+                            <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="18" Padding="14" MinHeight="144">
+                                <StackPanel Spacing="5">
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="✦" FontSize="20" Foreground="#D2A84F" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="AirQualityLabel" Grid.Column="1" Text="کیفیت هوا" Foreground="{ThemeResource TextMutedBrush}" FontSize="11" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="AirQualityValue" Text="—" Foreground="{ThemeResource TextPrimaryBrush}" FontSize="25" FontWeight="Bold" />
+                                        <TextBlock x:Name="AirQualityStatusText" Grid.Column="1" Text="—" Foreground="{ThemeResource TextMutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </Grid>
+                                    <Canvas x:Name="AirQualityBarCanvas" Height="16" SizeChanged="AirQualityBarCanvas_SizeChanged" />
+                                </StackPanel>
                             </Border>
                         </Grid>
 
@@ -137,12 +149,15 @@
                             </StackPanel>
                         </Border>
                         <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="20" Padding="17">
-                            <StackPanel Spacing="12">
+                            <StackPanel Spacing="10">
                                 <TextBlock x:Name="SunDetailsTitleText" Text="جزئیات خورشید" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="SunPathHintText" Text="موقعیت خورشید در طول روز" FontSize="10" Foreground="{ThemeResource TextMutedBrush}" />
+                                <Canvas x:Name="SunPathCanvas" Height="92" SizeChanged="SunPathCanvas_SizeChanged" />
+                                <TextBlock x:Name="SunPositionText" Text="—" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="4"><TextBlock x:Name="SunriseLabel" Text="طلوع خورشید" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" /><TextBlock x:Name="SunriseValue" Text="--:--" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" /></StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="4"><TextBlock x:Name="SunsetLabel" Text="غروب خورشید" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" /><TextBlock x:Name="SunsetValue" Text="--:--" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" /></StackPanel>
+                                    <StackPanel Grid.Column="0" Spacing="3"><TextBlock x:Name="SunriseLabel" Text="طلوع خورشید" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" /><TextBlock x:Name="SunriseValue" Text="--:--" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" /></StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="3"><TextBlock x:Name="SunsetLabel" Text="غروب خورشید" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" /><TextBlock x:Name="SunsetValue" Text="--:--" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" /></StackPanel>
                                 </Grid>
                                 <TextBlock x:Name="UvValueText" Text="UV: --" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" />
                             </StackPanel>
@@ -151,15 +166,29 @@
                 </Grid>
 
                 <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="22" Padding="19">
-                    <StackPanel Spacing="12">
-                        <Grid>
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="12">
                             <StackPanel Spacing="3">
                                 <TextBlock x:Name="TemperatureTrendTitle" Text="روند دما در ۲۴ ساعت آینده" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
                                 <TextBlock x:Name="ChartSubtitleText" Text="بر پایهٔ پیش‌بینی ساعتی" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" />
+                                <TextBlock x:Name="ChartSummaryText" Text="کمینه و بیشینهٔ بازهٔ انتخاب‌شده" FontSize="10" Foreground="{ThemeResource TextMutedBrush}" />
                             </StackPanel>
                             <TextBlock x:Name="ChartRangeText" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
                         </Grid>
-                        <Canvas x:Name="TemperatureChartCanvas" Height="190" SizeChanged="TemperatureChartCanvas_SizeChanged" />
+                        <Canvas x:Name="TemperatureChartCanvas" Height="228" SizeChanged="TemperatureChartCanvas_SizeChanged" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="RainTrendCard" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderBrushSoft}" BorderThickness="1" CornerRadius="22" Padding="19">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock x:Name="PrecipitationTrendTitle" Text="احتمال بارش در ۲۴ ساعت آینده" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="PrecipitationTrendSubtitleText" Text="درصد احتمال بارش در هر ساعت" FontSize="11" Foreground="{ThemeResource TextMutedBrush}" />
+                            </StackPanel>
+                            <TextBlock x:Name="RainTrendSummaryText" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
+                        </Grid>
+                        <Canvas x:Name="RainTrendCanvas" Height="132" SizeChanged="RainTrendCanvas_SizeChanged" />
                     </StackPanel>
                 </Border>
 
