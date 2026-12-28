@@ -58,12 +58,12 @@ namespace QandilW
             if (currentVersion == null) throw new ArgumentNullException("currentVersion");
             using (var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApi))
             {
-                request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+                request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
                 using (var response = await ApiClient.SendAsync(request).ConfigureAwait(false))
-            {
-                if (response.StatusCode == HttpStatusCode.NotFound)
-                    return new UpdateCheckResult { Status = UpdateCheckStatus.NoOfficialRelease };
-                response.EnsureSuccessStatusCode();
+                {
+                    if (response.StatusCode == HttpStatusCode.NotFound)
+                        return new UpdateCheckResult { Status = UpdateCheckStatus.NoOfficialRelease };
+                    response.EnsureSuccessStatusCode();
                     return ParseLatestReleaseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false), currentVersion);
                 }
             }
