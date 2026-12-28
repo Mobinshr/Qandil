@@ -463,6 +463,9 @@ jobs:
                 $action = $window.FindFirst($descendants, $actionCondition)
               } while (($null -eq $banner -or $null -eq $title -or $null -eq $action) -and (Get-Date) -lt $bannerDeadline)
               if ($null -eq $banner) { throw "The $($scenario.Name) update banner is missing from the Windows accessibility tree." }
+              if ($banner.Current.ControlType.ProgrammaticName -ne 'ControlType.Pane') {
+                Write-Host "Update banner accessibility type: $($banner.Current.ControlType.ProgrammaticName)"
+              }
               if ($null -eq $title -or [string]::IsNullOrWhiteSpace($title.Current.Name)) {
                 throw "The $($scenario.Name) update banner title is missing."
               }
