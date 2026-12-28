@@ -229,26 +229,26 @@ namespace QandilW
             var nextApplicationPath = Path.Combine(applicationDirectory, "Qandil.exe");
             var logPath = Path.Combine(Path.GetDirectoryName(installerPath), "update-install.log");
             var script =
-                "$ErrorActionPreference = 'Stop'\\r\\n" +
-                "$installer = " + PowerShellLiteral(installerPath) + " + "\\r\\n" +
-                "$application = " + PowerShellLiteral(nextApplicationPath) + " + "\\r\\n" +
-                "$log = " + PowerShellLiteral(logPath) + " + "\\r\\n" +
-                "Start-Sleep -Seconds 3\\r\\n" +
-                "try {\\r\\n" +
-                "  'Starting Qandil update installation.' | Out-File -FilePath $log -Encoding utf8\\r\\n" +
-                "  $logArg = '/LOG=\\\"' + $log + '\\\"'\\r\\n" +
-                "  $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS',$logArg) -Wait -PassThru\\r\\n" +
-                "  if ($setup.ExitCode -ne 0) { throw ('Setup exited with code ' + $setup.ExitCode) }\\r\\n" +
-                "  Start-Sleep -Seconds 1\\r\\n" +
-                "  if (!(Test-Path -LiteralPath $application)) { throw 'Updated Qandil executable was not found.' }\\r\\n" +
-                "  Start-Process -FilePath $application\\r\\n" +
-                "  'Update installed and Qandil restarted.' | Out-File -FilePath $log -Append -Encoding utf8\\r\\n" +
-                "} catch {\\r\\n" +
-                "  ($_ | Out-String) | Out-File -FilePath $log -Append -Encoding utf8\\r\\n" +
-                "  if (Test-Path -LiteralPath $application) { Start-Process -FilePath $application }\\r\\n" +
-                "} finally {\\r\\n" +
-                "  Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue\\r\\n" +
-                "}\\r\\n";
+                "$ErrorActionPreference = 'Stop'\r\n" +
+                "$installer = " + PowerShellLiteral(installerPath) + "\r\n" +
+                "$application = " + PowerShellLiteral(nextApplicationPath) + "\r\n" +
+                "$log = " + PowerShellLiteral(logPath) + "\r\n" +
+                "Start-Sleep -Seconds 3\r\n" +
+                "try {\r\n" +
+                "  'Starting Qandil update installation.' | Out-File -FilePath $log -Encoding utf8\r\n" +
+                "  $logArg = '/LOG=' + [char]34 + $log + [char]34\r\n" +
+                "  $setup = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS',$logArg) -Wait -PassThru\r\n" +
+                "  if ($setup.ExitCode -ne 0) { throw ('Setup exited with code ' + $setup.ExitCode) }\r\n" +
+                "  Start-Sleep -Seconds 1\r\n" +
+                "  if (!(Test-Path -LiteralPath $application)) { throw 'Updated Qandil executable was not found.' }\r\n" +
+                "  Start-Process -FilePath $application\r\n" +
+                "  'Update installed and Qandil restarted.' | Out-File -FilePath $log -Append -Encoding utf8\r\n" +
+                "} catch {\r\n" +
+                "  ($_ | Out-String) | Out-File -FilePath $log -Append -Encoding utf8\r\n" +
+                "  if (Test-Path -LiteralPath $application) { Start-Process -FilePath $application }\r\n" +
+                "} finally {\r\n" +
+                "  Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue\r\n" +
+                "}\r\n";
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             var info = new ProcessStartInfo
             {
