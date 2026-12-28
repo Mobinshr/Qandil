@@ -61,7 +61,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="UpdateBannerBorder" AutomationProperties.AutomationId="Qandil.UpdateBanner" Visibility="Collapsed" Background="{ThemeResource SurfaceAltBrush}" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
+                <Border x:Name="UpdateBannerBorder" AutomationProperties.AutomationId="Qandil.UpdateBanner" AutomationProperties.AccessibilityView="Control" Visibility="Collapsed" Background="{ThemeResource SurfaceAltBrush}" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
                     <Grid ColumnSpacing="10" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
