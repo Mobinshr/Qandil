@@ -81,13 +81,13 @@ namespace QandilW.WinUI
                 Assert(Localization.Condition(95, true).Icon == "⛈️",
                     "Thunderstorm icon mapping failed.");
 
-                var updateJson = "{\"tag_name\":\"v2.0.1\",\"name\":\"Qandil 2.0.1\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil/releases/tag/v2.0.1\",\"body\":\"Maintenance\",\"assets\":[{\"name\":\"Qandil-v2.0.1-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil/releases/download/v2.0.1/Qandil-v2.0.1-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
-                var update = UpdateService.ParseLatestReleaseJson(updateJson, new Version(2, 0, 0));
+                var updateJson = "{\\"tag_name\\":\\"v2.1.0\\",\\"name\\":\\"Qandil 2.1.0\\",\\"draft\\":false,\\"prerelease\\":false,\\"html_url\\":\\"https://github.com/Mobinshr/Qandil/releases/tag/v2.1.0\\",\\"body\\":\\"Update banner fix\\",\\"assets\\":[{\\"name\\":\\"Qandil-v2.1.0-win-x64-Setup.exe\\",\\"browser_download_url\\":\\"https://github.com/Mobinshr/Qandil/releases/download/v2.1.0/Qandil-v2.1.0-win-x64-Setup.exe\\",\\"size\\":12000000,\\"digest\\":\\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\\"}]}";
+                var update = UpdateService.ParseLatestReleaseJson(updateJson, new Version(2, 0, 2));
                 Assert(update.Status == UpdateCheckStatus.UpdateAvailable &&
-                       update.Release.Version == new Version(2, 0, 1),
-                    "The updater did not detect a newer official release.");
-                Assert(update.Release.AssetName == "Qandil-v2.0.1-win-x64-Setup.exe",
-                    "The updater selected an unexpected installer.");
+                       update.Release.Version == new Version(2, 1, 0),
+                    "The updater did not detect Qandil 2.1.0 from version 2.0.2.");
+                Assert(update.Release.AssetName == "Qandil-v2.1.0-win-x64-Setup.exe",
+                    "The updater selected an unexpected 2.1.0 installer.");
 
                 foreach (var language in new[] { "fa", "ckb", "en", "ar" })
                 {
@@ -98,6 +98,10 @@ namespace QandilW.WinUI
                         "Air-quality categories are missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "Minute60")),
                         "The 60-minute refresh option is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateAvailableHint")),
+                        "The update banner text is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateCheckRetryHint")),
+                        "The update retry text is missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "ThemeSystem")),
                         "Theme options are missing: " + language);
                 }
