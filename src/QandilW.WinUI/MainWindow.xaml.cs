@@ -35,6 +35,8 @@ namespace QandilW.WinUI
         private CancellationTokenSource _refreshCancellation;
         private bool _startupUpdateCheckStarted;
         private bool _compactLayout;
+        private UpdateReleaseInfo _availableUpdate;
+        private bool _updateCheckFailed;
         private DispatcherQueueTimer _sunTimer;
 
         public MainWindow()
@@ -1113,11 +1115,16 @@ namespace QandilW.WinUI
         private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
         {
             InfoText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
+            _availableUpdate = null;
+            _updateCheckFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Visible;
             UpdateBannerBorder.BorderBrush = GetBrush("AccentBrush");
             UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "CheckingUpdates");
             UpdateBannerMessageText.Text = "";
             UpdateBannerActionButton.IsEnabled = false;
+
+            UpdateReleaseInfo release = null;
+            var downloadStarted = false;
             try
             {
                 var check = await _updateService.CheckLatestReleaseAsync(UpdateService.GetCurrentVersion());
@@ -1132,7 +1139,7 @@ namespace QandilW.WinUI
                     return;
                 }
 
-                var release = check.Release;
+                release = check.Release;
                 ShowUpdateAvailableBanner(release);
                 var content = new StackPanel { Spacing = 8, MinWidth = 370 };
                 content.Children.Add(new TextBlock
@@ -1163,6 +1170,7 @@ namespace QandilW.WinUI
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                     return;
 
+                downloadStarted = true;
                 InfoText.Text = Localization.Get(_settings.Language, "DownloadingUpdate");
                 UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "DownloadingUpdate");
                 UpdateBannerActionButton.IsEnabled = false;
@@ -1185,10 +1193,19 @@ namespace QandilW.WinUI
             catch (Exception ex)
             {
                 DiagnosticLogger.Warning("The in-app WinUI update flow failed.", ex);
-                ShowUpdateCheckErrorBanner();
+                var errorKey = downloadStarted ? "UpdateDownloadFailed" : "UpdateCheckFailed";
+                if (downloadStarted && release != null)
+                {
+                    ShowUpdateAvailableBanner(release);
+                    UpdateBannerMessageText.Text = Localization.Get(_settings.Language, errorKey);
+                }
+                else
+                {
+                    ShowUpdateCheckErrorBanner();
+                }
                 await ShowMessageAsync(
                     Localization.Get(_settings.Language, "UpdateDialogTitle"),
-                    Localization.Get(_settings.Language, "UpdateCheckFailed") + "\\n" + ex.Message);
+                    Localization.Get(_settings.Language, errorKey) + "\n" + ex.Message);
             }
             finally
             {
@@ -1210,6 +1227,8 @@ namespace QandilW.WinUI
                 return;
             }
 
+            _availableUpdate = release;
+            _updateCheckFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Visible;
             UpdateBannerBorder.Background = GetBrush("SurfaceAltBrush");
             UpdateBannerBorder.BorderBrush = GetBrush("AccentBrush");
@@ -1225,6 +1244,8 @@ namespace QandilW.WinUI
 
         private void ShowUpdateCheckErrorBanner()
         {
+            _availableUpdate = null;
+            _updateCheckFailed = true;
             UpdateBannerBorder.Visibility = Visibility.Visible;
             UpdateBannerBorder.Background = GetBrush("SurfaceAltBrush");
             UpdateBannerBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 207, 135, 45));
@@ -1239,6 +1260,8 @@ namespace QandilW.WinUI
 
         private void HideUpdateBanner()
         {
+            _availableUpdate = null;
+            _updateCheckFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Collapsed;
             UpdateAvailableDot.Visibility = Visibility.Collapsed;
             ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "CheckUpdates"));
@@ -1299,6 +1322,18 @@ namespace QandilW.WinUI
             PrecipitationTrendTitle.Text = Localization.Get(language, "PrecipitationTrend");
             PrecipitationTrendSubtitleText.Text = Localization.Get(language, "PrecipitationTrendSubtitle");
             BuildFooterLinks(language);
+            if (UpdateBannerBorder.Visibility == Visibility.Visible)
+            {
+                if (_availableUpdate != null)
+                    ShowUpdateAvailableBanner(_availableUpdate);
+                else if (_updateCheckFailed)
+                    ShowUpdateCheckErrorBanner();
+                else
+                {
+                    UpdateBannerTitleText.Text = Localization.Get(language, "CheckingUpdates");
+                    UpdateBannerActionButton.Content = Localization.Get(language, "CheckUpdates");
+                }
+            }
             ApplyDirectionalTextAlignment();
             ApplyAppearanceSettings();
             if (_snapshot != null)
