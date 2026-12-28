@@ -138,6 +138,8 @@ namespace QandilW.WinUI
                         "The update-installing text is missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateInstallFailed")),
                         "The update-install failure text is missing: " + language);
+                    Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "UpdateInstallRetryHint")),
+                        "The update-install retry text is missing: " + language);
                     Assert(!string.IsNullOrWhiteSpace(Localization.Get(language, "ThemeSystem")),
                         "Theme options are missing: " + language);
                 }
