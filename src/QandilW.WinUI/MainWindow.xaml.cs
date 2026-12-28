@@ -38,6 +38,7 @@ namespace QandilW.WinUI
         private UpdateReleaseInfo _availableUpdate;
         private bool _updateCheckFailed;
         private bool _updateOperationInProgress;
+        private bool _updateInstallFailed;
         private Task<UpdateCheckResult> _startupUpdateCheckTask;
         private DispatcherQueueTimer _sunTimer;
 
@@ -95,6 +96,16 @@ namespace QandilW.WinUI
                 if (commandLine.Any(value => string.Equals(value, "--update-banner-error-smoke-test", StringComparison.OrdinalIgnoreCase)))
                 {
                     ShowUpdateCheckErrorBanner();
+                    return;
+                }
+                if (commandLine.Any(value => string.Equals(value, "--update-install-failed", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ShowUpdateInstallErrorBanner();
+                    return;
+                }
+                if (commandLine.Any(value => string.Equals(value, "--update-install-error-smoke-test", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ShowUpdateInstallErrorBanner();
                     return;
                 }
 
@@ -1290,6 +1301,7 @@ namespace QandilW.WinUI
 
             _availableUpdate = release;
             _updateCheckFailed = false;
+            _updateInstallFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Visible;
             UpdateBannerBorder.Background = GetBrush("SurfaceAltBrush");
             UpdateBannerBorder.BorderBrush = GetBrush("AccentBrush");
@@ -1307,6 +1319,7 @@ namespace QandilW.WinUI
         {
             _availableUpdate = null;
             _updateCheckFailed = true;
+            _updateInstallFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Visible;
             UpdateBannerBorder.Background = GetBrush("SurfaceAltBrush");
             UpdateBannerBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 207, 135, 45));
@@ -1319,10 +1332,28 @@ namespace QandilW.WinUI
             ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "CheckUpdates"));
         }
 
+        private void ShowUpdateInstallErrorBanner()
+        {
+            _availableUpdate = null;
+            _updateCheckFailed = false;
+            _updateInstallFailed = true;
+            UpdateBannerBorder.Visibility = Visibility.Visible;
+            UpdateBannerBorder.Background = GetBrush("SurfaceAltBrush");
+            UpdateBannerBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 207, 135, 45));
+            UpdateBannerStatusDot.Fill = new SolidColorBrush(Color.FromArgb(255, 230, 153, 55));
+            UpdateBannerTitleText.Text = Localization.Get(_settings.Language, "UpdateInstallFailed");
+            UpdateBannerMessageText.Text = Localization.Get(_settings.Language, "UpdateInstallRetryHint");
+            UpdateBannerActionButton.Content = Localization.Get(_settings.Language, "CheckUpdates");
+            UpdateBannerActionButton.IsEnabled = !_updateOperationInProgress;
+            UpdateAvailableDot.Visibility = Visibility.Collapsed;
+            ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "CheckUpdates"));
+        }
+
         private void HideUpdateBanner()
         {
             _availableUpdate = null;
             _updateCheckFailed = false;
+            _updateInstallFailed = false;
             UpdateBannerBorder.Visibility = Visibility.Collapsed;
             UpdateAvailableDot.Visibility = Visibility.Collapsed;
             ToolTipService.SetToolTip(MenuButton, Localization.Get(_settings.Language, "CheckUpdates"));
@@ -1387,6 +1418,8 @@ namespace QandilW.WinUI
             {
                 if (_availableUpdate != null)
                     ShowUpdateAvailableBanner(_availableUpdate);
+                else if (_updateInstallFailed)
+                    ShowUpdateInstallErrorBanner();
                 else if (_updateCheckFailed)
                     ShowUpdateCheckErrorBanner();
                 else
