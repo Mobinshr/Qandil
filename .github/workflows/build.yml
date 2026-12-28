@@ -334,6 +334,48 @@ jobs:
           }
           Write-Host "Verified WPF $baselineTag to WinUI $env:APP_VERSION upgrade, including settings and cache retention."
 
+      - name: Verify in-place update from Qandil 2.0.2 to 2.1.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $headers = @{ Accept = 'application/vnd.github+json'; Authorization = "Bearer $env:GITHUB_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/v2.0.2"
+          $baselineRelease = Invoke-RestMethod -Uri $releaseUrl -Headers $headers -Method Get
+          if ($baselineRelease.draft -or $baselineRelease.prerelease) { throw 'Qandil 2.0.2 is not a stable release.' }
+          $baselineAsset = $baselineRelease.assets | Where-Object { $_.name -eq 'Qandil-v2.0.2-win-x64-Setup.exe' } | Select-Object -First 1
+          if ($null -eq $baselineAsset) { throw 'Qandil 2.0.2 Windows installer is missing.' }
+          $baselinePath = Join-Path $env:RUNNER_TEMP 'Qandil-v2.0.2-win-x64-Setup.exe'
+          Invoke-WebRequest -Uri $baselineAsset.browser_download_url -OutFile $baselinePath
+          $baselineHash = (Get-FileHash -Path $baselinePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($baselineAsset.digest -and $baselineAsset.digest -ne "sha256:$baselineHash") { throw 'Qandil 2.0.2 installer digest mismatch.' }
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs/Qandil-W'
+          $oldInstall = Start-Process -FilePath $baselinePath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') -Wait -PassThru
+          if ($oldInstall.ExitCode -ne 0) { throw "Qandil 2.0.2 install failed: $($oldInstall.ExitCode)." }
+          $oldAssembly = Join-Path $installDir 'Qandil.dll'
+          if (!(Test-Path $oldAssembly)) { throw 'Qandil 2.0.2 did not install Qandil.dll.' }
+          $oldVersion = [Reflection.AssemblyName]::GetAssemblyName($oldAssembly).Version.ToString(3)
+          if ($oldVersion -ne '2.0.2') { throw "Expected Qandil 2.0.2 but found $oldVersion." }
+          $profileDir = Join-Path $env:APPDATA 'Qandil-W'
+          New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+          $settingsPath = Join-Path $profileDir 'settings.json'
+          $cachePath = Join-Path $profileDir 'update-regression-cache.json'
+          '{"regression":"preserve-settings"}' | Set-Content -Path $settingsPath -Encoding utf8
+          '{"regression":"preserve-cache"}' | Set-Content -Path $cachePath -Encoding utf8
+          $settingsHash = (Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash
+          $cacheHash = (Get-FileHash -Path $cachePath -Algorithm SHA256).Hash
+          $newSetup = (Resolve-Path "artifacts/installer/Qandil-v$env:APP_VERSION-win-x64-Setup.exe").Path
+          $upgrade = Start-Process -FilePath $newSetup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0) { throw "Update from 2.0.2 failed: $($upgrade.ExitCode)." }
+          $newAssembly = Join-Path $installDir 'Qandil.dll'
+          if (!(Test-Path $newAssembly)) { throw 'The updated Qandil assembly is missing.' }
+          $newVersion = [Reflection.AssemblyName]::GetAssemblyName($newAssembly).Version.ToString(3)
+          if ($newVersion -ne $env:APP_VERSION) { throw "Expected $env:APP_VERSION after update but found $newVersion." }
+          if ((Get-FileHash -Path $settingsPath -Algorithm SHA256).Hash -ne $settingsHash) { throw 'The update changed user settings.' }
+          if ((Get-FileHash -Path $cachePath -Algorithm SHA256).Hash -ne $cacheHash) { throw 'The update changed user cache.' }
+          $smoke = Start-Process -FilePath (Join-Path $installDir 'Qandil.exe') -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($smoke.ExitCode -ne 0) { throw "Updated app smoke test failed: $($smoke.ExitCode)." }
+          Write-Host "Verified the 2.0.2 to $env:APP_VERSION in-place update with settings and cache preserved."
       - name: Upload the single verified Windows Setup
         uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -56,12 +57,15 @@ namespace QandilW
         {
             if (currentVersion == null) throw new ArgumentNullException("currentVersion");
             using (var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApi))
-            using (var response = await ApiClient.SendAsync(request).ConfigureAwait(false))
             {
-                if (response.StatusCode == HttpStatusCode.NotFound)
-                    return new UpdateCheckResult { Status = UpdateCheckStatus.NoOfficialRelease };
-                response.EnsureSuccessStatusCode();
-                return ParseLatestReleaseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false), currentVersion);
+                request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
+                using (var response = await ApiClient.SendAsync(request).ConfigureAwait(false))
+                {
+                    if (response.StatusCode == HttpStatusCode.NotFound)
+                        return new UpdateCheckResult { Status = UpdateCheckStatus.NoOfficialRelease };
+                    response.EnsureSuccessStatusCode();
+                    return ParseLatestReleaseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false), currentVersion);
+                }
             }
         }
 
