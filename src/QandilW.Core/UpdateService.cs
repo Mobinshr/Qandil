@@ -206,6 +206,10 @@ namespace QandilW
                 if (string.Equals(Path.GetFullPath(file), keep, StringComparison.OrdinalIgnoreCase))
                     continue;
 
+                // Do not remove a download another running Qandil process may still be using.
+                if (File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddDays(-1))
+                    continue;
+
                 try { File.Delete(file); }
                 catch (Exception ex)
                 {
