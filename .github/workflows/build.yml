@@ -450,14 +450,26 @@ jobs:
               if ($null -eq $window) { throw "Qandil $($scenario.Name) banner test did not create an accessible window." }
 
               $bannerCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner')
+              $titleCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner.Title')
               $actionCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner.Action')
-              $banner = $window.FindFirst($descendants, $bannerCondition)
-              $action = $window.FindFirst($descendants, $actionCondition)
+              $banner = $null
+              $title = $null
+              $action = $null
+              $bannerDeadline = (Get-Date).AddSeconds(10)
+              do {
+                Start-Sleep -Milliseconds 250
+                $banner = $window.FindFirst($descendants, $bannerCondition)
+                $title = $window.FindFirst($descendants, $titleCondition)
+                $action = $window.FindFirst($descendants, $actionCondition)
+              } while (($null -eq $banner -or $null -eq $title -or $null -eq $action) -and (Get-Date) -lt $bannerDeadline)
               if ($null -eq $banner -or $banner.Current.IsOffscreen) { throw "The $($scenario.Name) update banner is not visible." }
+              if ($null -eq $title -or [string]::IsNullOrWhiteSpace($title.Current.Name)) {
+                throw "The $($scenario.Name) update banner title is missing."
+              }
               if ($null -eq $action -or !$action.Current.IsEnabled -or [string]::IsNullOrWhiteSpace($action.Current.Name)) {
                 throw "The $($scenario.Name) update banner action is missing, disabled or unnamed."
               }
-              Write-Host "Verified visible $($scenario.Name) update banner and enabled action: $($action.Current.Name)"
+              Write-Host "Verified visible $($scenario.Name) banner with title '$($title.Current.Name)' and enabled action '$($action.Current.Name)'."
             }
             finally {
               $app.Refresh()
