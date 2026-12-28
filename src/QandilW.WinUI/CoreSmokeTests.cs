@@ -81,7 +81,7 @@ namespace QandilW.WinUI
                 Assert(Localization.Condition(95, true).Icon == "⛈️",
                     "Thunderstorm icon mapping failed.");
 
-                var updateJson = "{\\"tag_name\\":\\"v2.1.0\\",\\"name\\":\\"Qandil 2.1.0\\",\\"draft\\":false,\\"prerelease\\":false,\\"html_url\\":\\"https://github.com/Mobinshr/Qandil/releases/tag/v2.1.0\\",\\"body\\":\\"Update banner fix\\",\\"assets\\":[{\\"name\\":\\"Qandil-v2.1.0-win-x64-Setup.exe\\",\\"browser_download_url\\":\\"https://github.com/Mobinshr/Qandil/releases/download/v2.1.0/Qandil-v2.1.0-win-x64-Setup.exe\\",\\"size\\":12000000,\\"digest\\":\\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\\"}]}";
+                var updateJson = "{\"tag_name\":\"v2.1.0\",\"name\":\"Qandil 2.1.0\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://github.com/Mobinshr/Qandil/releases/tag/v2.1.0\",\"body\":\"Update banner fix\",\"assets\":[{\"name\":\"Qandil-v2.1.0-win-x64-Setup.exe\",\"browser_download_url\":\"https://github.com/Mobinshr/Qandil/releases/download/v2.1.0/Qandil-v2.1.0-win-x64-Setup.exe\",\"size\":12000000,\"digest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}";
                 var update = UpdateService.ParseLatestReleaseJson(updateJson, new Version(2, 0, 2));
                 Assert(update.Status == UpdateCheckStatus.UpdateAvailable &&
                        update.Release.Version == new Version(2, 1, 0),
