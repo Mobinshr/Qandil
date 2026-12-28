@@ -419,7 +419,7 @@ jobs:
           if ($smoke.ExitCode -ne 0) { throw "Updated app smoke test failed with exit code $($smoke.ExitCode)." }
           Write-Host "Verified latest retained stable $baselineTag to $env:APP_VERSION in-place upgrade with settings and cache preserved."
 
-      - name: Verify update banner rendering and retry state with Windows UI Automation
+      - name: Verify update banner content and retry state with Windows UI Automation
         shell: pwsh
         run: |
           Add-Type -AssemblyName UIAutomationClient
@@ -449,30 +449,35 @@ jobs:
               } while ($null -eq $window -and !$app.HasExited -and (Get-Date) -lt $deadline)
               if ($null -eq $window) { throw "Qandil $($scenario.Name) banner test did not create an accessible window." }
 
-              $bannerCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner')
+              # Border is a visual-only decorator and has no built-in AutomationPeer.
+              # Verify the meaningful content (title + action) exposed by the UI instead.
               $titleCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner.Title')
               $actionCondition = [System.Windows.Automation.PropertyCondition]::new($automationId, 'Qandil.UpdateBanner.Action')
-              $banner = $null
               $title = $null
               $action = $null
               $bannerDeadline = (Get-Date).AddSeconds(10)
               do {
                 Start-Sleep -Milliseconds 250
-                $banner = $window.FindFirst($descendants, $bannerCondition)
                 $title = $window.FindFirst($descendants, $titleCondition)
                 $action = $window.FindFirst($descendants, $actionCondition)
-              } while (($null -eq $banner -or $null -eq $title -or $null -eq $action) -and (Get-Date) -lt $bannerDeadline)
-              if ($null -eq $banner) { throw "The $($scenario.Name) update banner is missing from the Windows accessibility tree." }
-              if ($banner.Current.ControlType.ProgrammaticName -ne 'ControlType.Pane') {
-                Write-Host "Update banner accessibility type: $($banner.Current.ControlType.ProgrammaticName)"
-              }
+              } while (($null -eq $title -or $null -eq $action) -and (Get-Date) -lt $bannerDeadline)
+
               if ($null -eq $title -or [string]::IsNullOrWhiteSpace($title.Current.Name)) {
-                throw "The $($scenario.Name) update banner title is missing."
+                throw "The $($scenario.Name) update banner title is missing from the Windows accessibility tree."
               }
+              $titleBounds = $title.Current.BoundingRectangle
+              if ($title.Current.IsOffscreen -or $titleBounds.Width -le 0 -or $titleBounds.Height -le 0) {
+                throw "The $($scenario.Name) update banner title is not visible."
+              }
+
               if ($null -eq $action -or !$action.Current.IsEnabled -or [string]::IsNullOrWhiteSpace($action.Current.Name)) {
                 throw "The $($scenario.Name) update banner action is missing, disabled or unnamed."
               }
-              Write-Host "Verified visible $($scenario.Name) banner with title '$($title.Current.Name)' and enabled action '$($action.Current.Name)'."
+              $actionBounds = $action.Current.BoundingRectangle
+              if ($action.Current.IsOffscreen -or $actionBounds.Width -le 0 -or $actionBounds.Height -le 0) {
+                throw "The $($scenario.Name) update banner action is not visible."
+              }
+              Write-Host "Verified visible $($scenario.Name) banner content with title '$($title.Current.Name)' and enabled action '$($action.Current.Name)'."
             }
             finally {
               $app.Refresh()
