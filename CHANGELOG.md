@@ -2,7 +2,13 @@
 
 این فایل تغییرات نسخه‌های رسمی Qandil را نگهداری می‌کند.
 
-## [2.1.1] - Unreleased
+## [2.1.2] - Unreleased
+
+- Fix WinUI FlowDirection double-mirroring so Persian, Sorani and Arabic text and settings controls align to the logical reading start instead of the physical left.
+- Apply consistent direction and alignment across the dashboard, search fields, city selectors, menus, settings sections, combo-box options, checkboxes, update dialogs and message dialogs.
+- Preserve centered button/icon content and keep chart canvases, time axes and numeric chart labels left-to-right.
+
+## [2.1.1] - 2026-12-28
 
 - استفاده از اطلاعات نسخهٔ شناسایی‌شده در نوار برای شروع دانلود، بدون درخواست تکراری به GitHub
 - تفکیک خطاهای بررسی نسخه، دریافت نصاب و راه‌اندازی نصب‌کننده با امکان تلاش مجدد مناسب
