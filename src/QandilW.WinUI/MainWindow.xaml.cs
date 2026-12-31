@@ -88,6 +88,22 @@ namespace QandilW.WinUI
                 ApplyDirectionalTextAlignment();
 
                 var commandLine = Environment.GetCommandLineArgs();
+                if (commandLine.Any(value => string.Equals(value, "--rtl-layout-smoke-test", StringComparison.OrdinalIgnoreCase)))
+                {
+                    try
+                    {
+                        RunRtlLayoutSmokeTest();
+                        Environment.Exit(0);
+                    }
+                    catch (Exception ex)
+                    {
+                        File.WriteAllText(
+                            IOPath.Combine(IOPath.GetTempPath(), "Qandil-rtl-layout-smoke-test-error.txt"),
+                            ex.ToString());
+                        Environment.Exit(1);
+                    }
+                    return;
+                }
                 if (commandLine.Any(value => string.Equals(value, "--update-banner-smoke-test", StringComparison.OrdinalIgnoreCase)))
                 {
                     ShowUpdateAvailableBanner(new UpdateReleaseInfo { Version = new Version(99, 0, 0) });
@@ -986,6 +1002,7 @@ namespace QandilW.WinUI
             {
                 Spacing = 10,
                 MinWidth = 430,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 FlowDirection = PageRoot.FlowDirection
             };
 
@@ -1025,7 +1042,8 @@ namespace QandilW.WinUI
                 Content = Localization.Get(languageCode, "ShowPrecipitationChart"),
                 IsChecked = _settings.ShowPrecipitationChart,
                 FlowDirection = PageRoot.FlowDirection,
-                HorizontalAlignment = HorizontalAlignment.Stretch
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left
             };
 
             AddSettingsSection(panel, Localization.Get(languageCode, "AppearanceSection"));
@@ -1095,6 +1113,7 @@ namespace QandilW.WinUI
                 SelectedItem = _settings.SelectedCity,
                 MinWidth = 330,
                 Height = 250,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 FlowDirection = PageRoot.FlowDirection
             };
             var dialog = new ContentDialog
@@ -1195,7 +1214,13 @@ namespace QandilW.WinUI
 
                 ShowUpdateAvailableBanner(release);
 
-                var content = new StackPanel { Spacing = 8, MinWidth = 370 };
+                var content = new StackPanel
+                {
+                    Spacing = 8,
+                    MinWidth = 370,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    FlowDirection = PageRoot.FlowDirection
+                };
                 content.Children.Add(new TextBlock
                 {
                     Text = Localization.Get(_settings.Language, "LatestVersion") + ": " + release.Version,
@@ -1471,9 +1496,11 @@ namespace QandilW.WinUI
         {
             var root = targetRoot as FrameworkElement ?? PageRoot;
             var direction = root.FlowDirection;
-            var isRightToLeft = direction == FlowDirection.RightToLeft;
-            var textAlignment = isRightToLeft ? TextAlignment.Right : TextAlignment.Left;
-            var horizontalAlignment = isRightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+
+            // WinUI mirrors physical Left/Right for RightToLeft. Use logical Left
+            // for the reading start in every language instead of mirroring twice.
+            var textAlignment = TextAlignment.Left;
+            var contentAlignment = HorizontalAlignment.Left;
 
             void Visit(DependencyObject parent, bool centeredByContainer)
             {
@@ -1481,31 +1508,39 @@ namespace QandilW.WinUI
                 for (var index = 0; index < count; index++)
                 {
                     var child = VisualTreeHelper.GetChild(parent, index);
+
+                    // Chart canvases deliberately keep left-to-right coordinates,
+                    // tick labels and numeric values regardless of the UI language.
+                    if (child is Canvas)
+                        continue;
+
                     var centerContext = centeredByContainer || child is Button;
 
                     if (child is TextBlock textBlock)
                     {
+                        textBlock.FlowDirection = direction;
                         var centered = centerContext ||
                             textBlock.HorizontalAlignment == HorizontalAlignment.Center ||
                             textBlock.TextAlignment == TextAlignment.Center;
                         textBlock.TextAlignment = centered ? TextAlignment.Center : textAlignment;
-                        if (!centered &&
-                            (textBlock.HorizontalAlignment == HorizontalAlignment.Left ||
-                             textBlock.HorizontalAlignment == HorizontalAlignment.Right))
-                            textBlock.HorizontalAlignment = horizontalAlignment;
                     }
                     else if (child is TextBox textBox)
                     {
                         textBox.FlowDirection = direction;
                         textBox.TextAlignment = textAlignment;
-                        textBox.HorizontalContentAlignment = horizontalAlignment;
+                        textBox.HorizontalContentAlignment = contentAlignment;
                     }
                     else if (child is ComboBox combo)
                     {
                         combo.FlowDirection = direction;
-                        combo.HorizontalContentAlignment = horizontalAlignment;
+                        combo.HorizontalContentAlignment = contentAlignment;
                     }
-                    else if (child is FrameworkElement element && !(child is Canvas))
+                    else if (child is ContentControl contentControl && !(child is Button))
+                    {
+                        contentControl.FlowDirection = direction;
+                        contentControl.HorizontalContentAlignment = contentAlignment;
+                    }
+                    else if (child is FrameworkElement element)
                     {
                         element.FlowDirection = direction;
                     }
@@ -1520,24 +1555,102 @@ namespace QandilW.WinUI
 
             SearchBox.FlowDirection = direction;
             SearchBox.TextAlignment = textAlignment;
+            SearchBox.HorizontalContentAlignment = contentAlignment;
             CityCombo.FlowDirection = direction;
-            CityCombo.HorizontalContentAlignment = horizontalAlignment;
+            CityCombo.HorizontalContentAlignment = contentAlignment;
             SearchResultsList.FlowDirection = direction;
             foreach (var item in SearchResultsList.Items)
             {
                 if (SearchResultsList.ContainerFromItem(item) is ListViewItem container)
                 {
                     container.FlowDirection = direction;
-                    container.HorizontalContentAlignment = horizontalAlignment;
+                    container.HorizontalContentAlignment = contentAlignment;
                 }
             }
 
             if (MenuButton.Flyout is MenuFlyout menu)
             {
                 foreach (var item in menu.Items)
+                {
                     if (item is FrameworkElement element)
                         element.FlowDirection = direction;
+                    if (item is Control control && !(item is Button))
+                        control.HorizontalContentAlignment = contentAlignment;
+                }
             }
+        }
+
+        private void RunRtlLayoutSmokeTest()
+        {
+            foreach (var language in new[] { "fa", "ckb", "ar", "en" })
+            {
+                _settings.Language = language;
+                ApplyLocalization();
+
+                var expectedDirection = Localization.IsRightToLeft(language)
+                    ? FlowDirection.RightToLeft
+                    : FlowDirection.LeftToRight;
+                if (PageRoot.FlowDirection != expectedDirection)
+                    throw new InvalidOperationException("The page flow direction is incorrect for " + language + ".");
+                if (SearchBox.FlowDirection != expectedDirection ||
+                    SearchBox.TextAlignment != TextAlignment.Left ||
+                    SearchBox.HorizontalContentAlignment != HorizontalAlignment.Left)
+                    throw new InvalidOperationException("The search field is not aligned to the logical reading start for " + language + ".");
+                if (CityCombo.FlowDirection != expectedDirection ||
+                    CityCombo.HorizontalContentAlignment != HorizontalAlignment.Left)
+                    throw new InvalidOperationException("The city selector is not aligned to the logical reading start for " + language + ".");
+                if (BrandText.FlowDirection != expectedDirection ||
+                    BrandText.TextAlignment != TextAlignment.Left)
+                    throw new InvalidOperationException("The dashboard text direction is incorrect for " + language + ".");
+                if (SettingsMenuItem.FlowDirection != expectedDirection ||
+                    ManageCitiesMenuItem.FlowDirection != expectedDirection ||
+                    UpdateMenuItem.FlowDirection != expectedDirection ||
+                    AboutMenuItem.FlowDirection != expectedDirection)
+                    throw new InvalidOperationException("The main menu direction is incorrect for " + language + ".");
+
+                var panel = new StackPanel
+                {
+                    Spacing = 8,
+                    FlowDirection = expectedDirection,
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+                AddSettingsSection(panel, "Appearance");
+                var combo = CreateCombo("c", ("c", "سانتی‌گراد"), ("f", "فارنهایت"));
+                AddSetting(panel, "Temperature unit", combo);
+                var checkBox = new CheckBox
+                {
+                    Content = "Show precipitation chart",
+                    FlowDirection = expectedDirection,
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+                panel.Children.Add(checkBox);
+                ApplyDirectionalTextAlignment(panel);
+
+                var sectionTitle = panel.Children.OfType<TextBlock>().FirstOrDefault();
+                var settingLabel = panel.Children.OfType<StackPanel>().LastOrDefault()?
+                    .Children.OfType<TextBlock>().FirstOrDefault();
+                var selectedItem = combo.SelectedItem as ComboBoxItem;
+                if (sectionTitle == null || sectionTitle.FlowDirection != expectedDirection ||
+                    sectionTitle.TextAlignment != TextAlignment.Left)
+                    throw new InvalidOperationException("Settings section headings are not aligned to the logical reading start for " + language + ".");
+                if (settingLabel == null || settingLabel.FlowDirection != expectedDirection ||
+                    settingLabel.TextAlignment != TextAlignment.Left)
+                    throw new InvalidOperationException("Settings labels are not aligned to the logical reading start for " + language + ".");
+                if (combo.FlowDirection != expectedDirection ||
+                    combo.HorizontalContentAlignment != HorizontalAlignment.Left ||
+                    selectedItem == null ||
+                    selectedItem.FlowDirection != expectedDirection ||
+                    selectedItem.HorizontalContentAlignment != HorizontalAlignment.Left)
+                    throw new InvalidOperationException("Settings options are not aligned to the logical reading start for " + language + ".");
+                if (checkBox.FlowDirection != expectedDirection ||
+                    checkBox.HorizontalContentAlignment != HorizontalAlignment.Left)
+                    throw new InvalidOperationException("Settings checkboxes are not aligned to the logical reading start for " + language + ".");
+            }
+
+            if (TemperatureChartCanvas.FlowDirection != FlowDirection.LeftToRight ||
+                RainTrendCanvas.FlowDirection != FlowDirection.LeftToRight ||
+                SunPathCanvas.FlowDirection != FlowDirection.LeftToRight)
+                throw new InvalidOperationException("The numeric chart canvases must remain left-to-right.");
         }
 
         private void ApplyAppearanceSettings()
@@ -1576,8 +1689,8 @@ namespace QandilW.WinUI
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = GetBrush("AccentBrush"),
-                TextAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
-                    ? TextAlignment.Right : TextAlignment.Left,
+                TextAlignment = TextAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 FlowDirection = PageRoot.FlowDirection,
                 Margin = new Thickness(0, 9, 0, 1)
             });
@@ -1698,12 +1811,23 @@ namespace QandilW.WinUI
             }
         }
 
-        private static ComboBox CreateCombo(string selected, params (string Tag, string Label)[] options)
+        private ComboBox CreateCombo(string selected, params (string Tag, string Label)[] options)
         {
-            var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+            var combo = new ComboBox
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FlowDirection = PageRoot.FlowDirection,
+                HorizontalContentAlignment = HorizontalAlignment.Left
+            };
             foreach (var option in options)
             {
-                var item = new ComboBoxItem { Tag = option.Tag, Content = option.Label };
+                var item = new ComboBoxItem
+                {
+                    Tag = option.Tag,
+                    Content = option.Label,
+                    FlowDirection = PageRoot.FlowDirection,
+                    HorizontalContentAlignment = HorizontalAlignment.Left
+                };
                 combo.Items.Add(item);
                 if (option.Tag == selected)
                     combo.SelectedItem = item;
@@ -1721,18 +1845,21 @@ namespace QandilW.WinUI
         private void AddSetting(StackPanel panel, string label, Control control)
         {
             control.FlowDirection = PageRoot.FlowDirection;
-            if (control is ComboBox combo)
-                combo.HorizontalContentAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
-                    ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            control.HorizontalContentAlignment = HorizontalAlignment.Left;
 
-            var row = new StackPanel { Spacing = 5, FlowDirection = PageRoot.FlowDirection };
+            var row = new StackPanel
+            {
+                Spacing = 5,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FlowDirection = PageRoot.FlowDirection
+            };
             row.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 12,
                 Foreground = GetBrush("TextMutedBrush"),
-                TextAlignment = PageRoot.FlowDirection == FlowDirection.RightToLeft
-                    ? TextAlignment.Right : TextAlignment.Left,
+                TextAlignment = TextAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 FlowDirection = PageRoot.FlowDirection
             });
             row.Children.Add(control);
