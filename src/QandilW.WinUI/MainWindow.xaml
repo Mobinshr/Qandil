@@ -27,7 +27,7 @@
                         </StackPanel>
                         <ComboBox x:Name="CityCombo" Grid.Column="1" MinWidth="130" VerticalAlignment="Center" SelectionChanged="CityCombo_SelectionChanged">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Right" HorizontalAlignment="Stretch" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Left" HorizontalAlignment="Stretch" /></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <Grid x:Name="SearchPanel" Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
@@ -37,7 +37,7 @@
                         </Grid>
                         <Button x:Name="RefreshButton" Grid.Column="3" Content="↻" FontSize="22" Width="44" Height="42" Click="RefreshButton_Click" />
                         <Button x:Name="MenuButton" Grid.Column="4" Width="44" Height="42">
-                            <Grid Width="20" Height="20">
+                            <Grid Width="20" Height="20" FlowDirection="LeftToRight">
                                 <Grid Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -84,7 +84,7 @@
                         <TextBlock x:Name="SearchResultsHint" Text="نتایج جست‌وجو" Foreground="{ThemeResource TextMutedBrush}" FontSize="12" />
                         <ListView x:Name="SearchResultsList" SelectionChanged="SearchResultsList_SelectionChanged" MaxHeight="180">
                             <ListView.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Right" HorizontalAlignment="Stretch" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Left" HorizontalAlignment="Stretch" /></DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
                     </StackPanel>
