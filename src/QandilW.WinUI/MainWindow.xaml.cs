@@ -1621,7 +1621,8 @@ namespace QandilW.WinUI
                 {
                     Content = "Show precipitation chart",
                     FlowDirection = expectedDirection,
-                    HorizontalAlignment = HorizontalAlignment.Stretch
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left
                 };
                 panel.Children.Add(checkBox);
                 ApplyDirectionalTextAlignment(panel);
