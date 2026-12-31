@@ -3,9 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>QandilW</RootNamespace>
     <AssemblyName>QandilW.Core</AssemblyName>
-    <Version>2.1.1</Version>
-    <AssemblyVersion>2.1.1.0</AssemblyVersion>
-    <FileVersion>2.1.1.0</FileVersion>
+    <Version>2.1.2</Version>
+    <AssemblyVersion>2.1.2.0</AssemblyVersion>
+    <FileVersion>2.1.2.0</FileVersion>
     <Company>mobin</Company>
     <Product>Qandil</Product>
     <Copyright>Copyright © mobin</Copyright>

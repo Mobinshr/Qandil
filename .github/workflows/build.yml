@@ -120,6 +120,18 @@ jobs:
           }
           Write-Host 'Qandil WinUI shared-core smoke tests passed.'
 
+      - name: Verify RTL layout in Persian, Sorani, Arabic and English
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'artifacts/publish/Qandil.exe').Path
+          $process = Start-Process -FilePath $exe -ArgumentList '--rtl-layout-smoke-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) {
+            $log = Join-Path $env:TEMP 'Qandil-rtl-layout-smoke-test-error.txt'
+            if (Test-Path $log) { Get-Content $log -Raw | Write-Host }
+            throw "Qandil RTL layout smoke tests failed with exit code $($process.ExitCode)."
+          }
+          Write-Host 'Qandil WinUI RTL and LTR layout smoke tests passed in all four languages.'
+
       - name: Install Inno Setup
         shell: pwsh
         run: |
